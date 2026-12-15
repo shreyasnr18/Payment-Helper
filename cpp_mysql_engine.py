@@ -2,427 +2,600 @@ import ctypes
 import hashlib
 import hmac
 import json
+import math
 import os
 import time
+from pathlib import Path
+from typing import Any, Dict, Optional
+
 import joblib
-import numpy as np
 import pandas as pd
 import pymysql
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DLL_PATH = os.path.join(BASE_DIR, "cpp_core", "risk_core.dll")
-MODEL_PATH = os.path.join(BASE_DIR, "ml_brain", "risk_model.joblib")
-WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "rzp_live_sentinel_hmac_key_2026").encode()
+
+BASE_DIR = Path(__file__).resolve().parent
+DLL_PATH = BASE_DIR / "cpp_core" / "risk_core.dll"
+MODEL_PATH = BASE_DIR / "ml_brain" / "risk_model.joblib"
+
+ZERO_HASH = "0" * 64
 
 
-class SentinelSixStageSwitch:
-    def __init__(self, db_password: str = "sentinel2026"):
+class SettleHoldSwitch:
+    def __init__(self, db_password: Optional[str] = None):
+        self.webhook_secret = os.getenv("RAZORPAY_WEBHOOK_SECRET")
+        if not self.webhook_secret:
+            raise RuntimeError(
+                "Set the RAZORPAY_WEBHOOK_SECRET environment variable before "
+                "processing webhooks."
+            )
+
+        if db_password is None:
+            db_password = os.getenv("DB_PASSWORD", "")
+
         self.db_config = {
-            "host": "127.0.0.1",
-            "user": "root",
+            "host": os.getenv("DB_HOST", "127.0.0.1"),
+            "user": os.getenv("DB_USER", "root"),
             "password": db_password,
-            "database": "risk_engine_db",
+            "database": os.getenv("DB_NAME", "risk_engine_db"),
             "cursorclass": pymysql.cursors.DictCursor,
             "autocommit": False,
         }
+
         self.lib = self._load_cpp_dll()
-        self.ml_bundle = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
-        if self.ml_bundle:
-            warm_df = pd.DataFrame(
-                [[1.0, 0.0, 1.0, 1.0, 0.0, 10.0, 0.2, 0.0]],
-                columns=self.ml_bundle["feature_cols"],
+        self.ml_bundle = (
+            joblib.load(MODEL_PATH) if MODEL_PATH.is_file() else None
+        )
+
+        if self.ml_bundle is not None:
+            self._warm_up_model()
+
+    def _warm_up_model(self) -> None:
+        feature_cols = self.ml_bundle.get("feature_cols")
+        model = self.ml_bundle.get("calibrated_gb")
+
+        if not feature_cols or model is None:
+            raise ValueError(
+                "The ML bundle must contain 'feature_cols' and 'calibrated_gb'."
             )
-            self.ml_bundle["calibrated_gb"].predict_proba(warm_df)
+
+        warm_values = [1.0, 0.0, 1.0, 0.0, 10.0, 15.0, 0.0]
+        if len(feature_cols) != len(warm_values):
+            raise ValueError(
+                "The ML model expects "
+                f"{len(feature_cols)} features, but this code supplies "
+                f"{len(warm_values)}."
+            )
+
+        warm_frame = pd.DataFrame([warm_values], columns=feature_cols)
+        model.predict_proba(warm_frame)
 
     def _load_cpp_dll(self):
-        lib = ctypes.CDLL(DLL_PATH)
-        for fn in [
-            "compute_drift_ratio", "compute_deviation_score", "compute_new_baseline",
-            "compute_updated_variance", "compute_velocity_burst_ratio",
-            "compute_beneficiary_fan_out_ratio", "compute_fraud_ring_contagion_score",
-            "compute_final_risk_score", "compute_expected_fraud_loss",
-            "compute_false_positive_margin_loss", "compute_net_rupee_saved",
-            "compute_net_merchant_settlement_amount",
-            "compute_cumulative_escrow_exposure_ratio",
-            "compute_principal_net_sla_score", "cpp_get_ring_max_risk",
-        ]:
-            getattr(lib, fn).restype = ctypes.c_double
+        if not DLL_PATH.is_file():
+            raise FileNotFoundError(f"C++ DLL not found: {DLL_PATH}")
 
-        lib.compute_drift_ratio.argtypes = [ctypes.c_double, ctypes.c_double]
-        lib.compute_deviation_score.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_new_baseline.argtypes = [ctypes.c_double, ctypes.c_double]
-        lib.compute_updated_variance.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_velocity_burst_ratio.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_beneficiary_fan_out_ratio.argtypes = [ctypes.c_double, ctypes.c_double]
-        lib.compute_fraud_ring_contagion_score.argtypes = [ctypes.c_double, ctypes.c_int]
-        lib.compute_final_risk_score.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_expected_fraud_loss.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_false_positive_margin_loss.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_net_rupee_saved.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_net_merchant_settlement_amount.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_cumulative_escrow_exposure_ratio.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double]
-        lib.compute_principal_net_sla_score.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int]
+        lib = ctypes.CDLL(str(DLL_PATH))
 
-        lib.cdc_ingest_graph_edge.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_double]
-        lib.cdc_ingest_graph_edge.restype = ctypes.c_int
-        lib.cpp_get_ring_size.argtypes = [ctypes.c_char_p]
-        lib.cpp_get_ring_size.restype = ctypes.c_int
+        # Numeric functions.
+        double_functions = (
+            "compute_drift_ratio",
+            "compute_deviation_score",
+            "compute_new_baseline",
+            "compute_final_risk_score",
+            "cpp_get_policy_cutoff",
+            "cpp_get_ring_max_risk",
+        )
+        for function_name in double_functions:
+            function = getattr(lib, function_name)
+            function.restype = ctypes.c_double
+
+        lib.compute_drift_ratio.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+        ]
+        lib.compute_deviation_score.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+        ]
+        lib.compute_new_baseline.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+        ]
+        lib.compute_final_risk_score.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+        ]
+        lib.cpp_get_policy_cutoff.argtypes = [ctypes.c_char_p]
         lib.cpp_get_ring_max_risk.argtypes = [ctypes.c_char_p]
 
-        lib.cpp_verify_six_stage_switch.argtypes = [
-            ctypes.c_int, ctypes.c_int, ctypes.c_int,
-            ctypes.c_double, ctypes.c_double, ctypes.c_double,
-            ctypes.c_double, ctypes.c_double,
+        # Graph functions.
+        lib.cpp_add_graph_edge.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.c_double,
         ]
-        lib.cpp_verify_six_stage_switch.restype = ctypes.c_int
+        lib.cpp_add_graph_edge.restype = ctypes.c_int
 
+        lib.cpp_get_ring_size.argtypes = [ctypes.c_char_p]
+        lib.cpp_get_ring_size.restype = ctypes.c_int
+
+        # Benchmark function.
         lib.cpp_benchmark_hot_path.argtypes = [ctypes.c_int]
         lib.cpp_benchmark_hot_path.restype = ctypes.c_int64
+
         return lib
 
     def _connect(self):
         return pymysql.connect(**self.db_config)
 
-    @staticmethod
-    def sign_payload(raw_bytes: bytes) -> str:
-        return hmac.new(WEBHOOK_SECRET, raw_bytes, hashlib.sha256).hexdigest()
+    def sign_payload(self, raw_bytes: bytes) -> str:
+        """Return the HMAC-SHA256 signature for a payload.
 
-    def _sha256(self, text: str) -> str:
+        The webhook secret is loaded as text from the environment, while
+        hmac.new() requires its key to be bytes. Encode it exactly once here.
+        """
+        secret = getattr(self, "webhook_secret", None)
+        if not secret:
+            secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+
+        if isinstance(secret, str):
+            secret = secret.encode("utf-8")
+
+        if not isinstance(secret, (bytes, bytearray)) or not secret:
+            raise RuntimeError(
+                "RAZORPAY_WEBHOOK_SECRET is missing or invalid. "
+                "Set it to a non-empty secret before signing payloads."
+            )
+
+        if not isinstance(raw_bytes, (bytes, bytearray)):
+            raise TypeError("raw_bytes must be bytes or bytearray.")
+
+        return hmac.new(bytes(secret), bytes(raw_bytes), hashlib.sha256).hexdigest()
+
+
+
+    @staticmethod
+    def _sha256(text: str) -> str:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-    def sync_cdc_graph_cache(self):
-        conn = self._connect()
-        ingested = 0
+    @staticmethod
+    def _required_payload_value(payload: dict, key: str) -> Any:
+        if key not in payload or payload[key] is None:
+            raise ValueError(f"Missing required payload field: {key}")
+        return payload[key]
+
+    @staticmethod
+    def _finite_float(value: Any, field_name: str) -> float:
         try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT cdc_id, source_entity, target_entity, risk_hint "
-                    "FROM cdc_outbox_events WHERE published_to_kafka = 0 ORDER BY cdc_id ASC"
-                )
-                rows = cur.fetchall()
-                for r in rows:
-                    self.lib.cdc_ingest_graph_edge(
-                        r["source_entity"].encode(),
-                        r["target_entity"].encode(),
-                        float(r["risk_hint"]),
-                    )
-                    cur.execute(
-                        "UPDATE cdc_outbox_events SET published_to_kafka = 1 WHERE cdc_id = %s",
-                        (r["cdc_id"],),
-                    )
-                    ingested += 1
-            conn.commit()
-        finally:
-            conn.close()
-        return ingested
+            result = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{field_name} must be numeric.") from exc
 
-    def process_event(self, payload: dict, signature_hex: str, force_attestor_drift_test: bool = False) -> dict:
-        t0 = time.perf_counter()
-        raw_canonical = json.dumps(payload, sort_keys=True).encode("utf-8")
-        payload_hash = self._sha256(raw_canonical.decode("utf-8"))
-        event_id = payload["event_id"]
-        merchant_id = payload["merchant_id"]
+        if not math.isfinite(result):
+            raise ValueError(f"{field_name} must be a finite number.")
+        return result
 
-        # STAGE 1: INGRESS SECURITY GATE (HMAC + Idempotency)
-        expected_sig = self.sign_payload(raw_canonical)
-        hmac_valid = 1 if hmac.compare_digest(expected_sig, signature_hex) else 0
-        if hmac_valid != 1:
+    def process_payout(
+        self,
+        payload: dict,
+        signature_hex: str,
+        raw_body: Optional[bytes] = None,
+    ) -> dict:
+        started_at = time.perf_counter()
+
+        if not isinstance(payload, dict):
+            raise ValueError("payload must be a dictionary.")
+
+        event_id = str(self._required_payload_value(payload, "event_id"))
+        merchant_id = str(self._required_payload_value(payload, "merchant_id"))
+        beneficiary_hash = str(
+            self._required_payload_value(payload, "beneficiary_hash")
+        )
+
+        # Razorpay signs the original request bytes. Pass raw_body from the
+        # HTTP request handler for real webhook verification. The canonical
+        # JSON fallback is retained for callers using this class directly.
+        if raw_body is None:
+            raw_body = json.dumps(
+                payload,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+
+        expected_signature = self.sign_payload(raw_body)
+        if not isinstance(signature_hex, str) or not hmac.compare_digest(
+            expected_signature,
+            signature_hex.strip().lower(),
+        ):
             return {
                 "event_id": event_id,
                 "http_code": 401,
-                "state": "STAGE_1_HMAC_REJECTED",
-                "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
+                "state": "HMAC_REJECTED",
             }
+
+        payload_hash = hashlib.sha256(raw_body).hexdigest()
 
         conn = self._connect()
         try:
             with conn.cursor() as cur:
+                # Idempotency check. The database must also have a UNIQUE
+                # constraint on event_id to protect against concurrent inserts.
                 cur.execute(
-                    "SELECT payload_sha256, ingress_status FROM svc_payment_meta WHERE event_id = %s",
+                    """
+                    SELECT payload_sha256, settlement_state
+                    FROM risk_ledger
+                    WHERE event_id = %s
+                    """,
                     (event_id,),
                 )
                 existing = cur.fetchone()
+
                 if existing:
+                    conn.rollback()
+
                     if existing["payload_sha256"] != payload_hash:
-                        conn.rollback()
                         return {
                             "event_id": event_id,
                             "http_code": 422,
                             "state": "HTTP_422_MUTATED_IDEMPOTENCY_REJECTED",
-                            "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
+                            "latency_ms": round(
+                                (time.perf_counter() - started_at) * 1000, 3
+                            ),
                         }
-                    conn.rollback()
+
                     return {
                         "event_id": event_id,
                         "http_code": 200,
-                        "state": f"IDEMPOTENT_REPLAY_CACHED ({existing['ingress_status']})",
-                        "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
+                        "state": (
+                            "IDEMPOTENT_REPLAY_CACHED "
+                            f"({existing['settlement_state']})"
+                        ),
+                        "latency_ms": round(
+                            (time.perf_counter() - started_at) * 1000, 3
+                        ),
                     }
 
-                currency = payload.get("source_currency", "INR")
-                cur.execute("SELECT rate_to_inr FROM fx_rates WHERE currency_code = %s", (currency,))
-                fx_row = cur.fetchone()
-                fx_rate = float(fx_row["rate_to_inr"]) if fx_row else 1.0
-                source_amt = float(payload["source_amount"])
-                inr_amt = round(source_amt * fx_rate, 2)
+                cur.execute(
+                    """
+                    SELECT *
+                    FROM merchants
+                    WHERE merchant_id = %s
+                    FOR UPDATE
+                    """,
+                    (merchant_id,),
+                )
+                merchant = cur.fetchone()
 
-                cur.execute("SELECT * FROM svc_user_kyc WHERE merchant_id = %s", (merchant_id,))
-                kyc = cur.fetchone()
-                if not kyc:
+                if not merchant:
                     conn.rollback()
                     return {
                         "event_id": event_id,
                         "http_code": 404,
                         "state": "UNKNOWN_MERCHANT",
-                        "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
                     }
 
-                cur.execute("SELECT * FROM svc_account_escrow WHERE merchant_id = %s FOR UPDATE", (merchant_id,))
-                escrow = cur.fetchone()
-                if not escrow:
-                    conn.rollback()
-                    return {
-                        "event_id": event_id,
-                        "http_code": 404,
-                        "state": "UNKNOWN_ESCROW_ACCOUNT",
-                        "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
-                    }
-
-                # STAGE 2: COMPLIANCE & DPDP VAULT GATE
-                beneficiary_hash = payload["beneficiary_hash"]
-                entity_active = int(kyc["entity_active"])
-
-                # STAGE 3: C++17 DETERMINISTIC TELEMETRY & IN-MEMORY DSU GRAPH
-                self.lib.cdc_ingest_graph_edge(
-                    merchant_id.encode(),
-                    beneficiary_hash.encode(),
-                    float(payload.get("maximum_linked_account_risk", 15.0)),
+                amount = self._finite_float(
+                    self._required_payload_value(
+                        payload, "current_transaction_amount"
+                    ),
+                    "current_transaction_amount",
                 )
+                if amount <= 0:
+                    raise ValueError(
+                        "current_transaction_amount must be greater than zero."
+                    )
+
+                avg_ticket = self._finite_float(
+                    merchant["verified_average_ticket_size"],
+                    "verified_average_ticket_size",
+                )
+                std_dev = self._finite_float(
+                    merchant["historical_standard_deviation"],
+                    "historical_standard_deviation",
+                )
+                previous_baseline = self._finite_float(
+                    merchant["ewma_current_baseline"],
+                    "ewma_current_baseline",
+                )
+                baseline_tpm = self._finite_float(
+                    merchant["baseline_transactions_per_minute"],
+                    "baseline_transactions_per_minute",
+                )
+                category_policy = str(merchant["category_policy"])
+
+                linked_account_risk = self._finite_float(
+                    payload.get("maximum_linked_account_risk", 15.0),
+                    "maximum_linked_account_risk",
+                )
+                transactions_in_window = self._finite_float(
+                    payload.get("transactions_in_window", 1),
+                    "transactions_in_window",
+                )
+                tamper_score = self._finite_float(
+                    payload.get("document_tamper_score", 15.0),
+                    "document_tamper_score",
+                )
+
+                merchant_bytes = merchant_id.encode("utf-8")
+                beneficiary_bytes = beneficiary_hash.encode("utf-8")
+
+                self.lib.cpp_add_graph_edge(
+                    merchant_bytes,
+                    beneficiary_bytes,
+                    linked_account_risk,
+                )
+
                 ring_size = max(
                     int(payload.get("connected_ring_size", 1)),
-                    self.lib.cpp_get_ring_size(beneficiary_hash.encode()),
+                    int(self.lib.cpp_get_ring_size(beneficiary_bytes)),
                 )
                 ring_max_risk = max(
-                    float(payload.get("maximum_linked_account_risk", 15.0)),
-                    self.lib.cpp_get_ring_max_risk(beneficiary_hash.encode()),
+                    linked_account_risk,
+                    float(
+                        self.lib.cpp_get_ring_max_risk(beneficiary_bytes)
+                    ),
                 )
 
-                avg_ticket = float(kyc["verified_avg_ticket_inr"])
-                std_dev = float(kyc["historical_std_dev_inr"])
-                prev_base = float(escrow["ewma_current_baseline_inr"])
-                prev_var = float(escrow["ewma_current_variance_inr"])
-                mdr = float(kyc["merchant_discount_rate"])
-
-                drift_ratio = self.lib.compute_drift_ratio(inr_amt, avg_ticket)
-                deviation_score = self.lib.compute_deviation_score(inr_amt, avg_ticket, std_dev)
-                new_baseline = self.lib.compute_new_baseline(inr_amt, prev_base)
-                updated_variance = self.lib.compute_updated_variance(inr_amt, prev_base, prev_var)
-                vel_burst = self.lib.compute_velocity_burst_ratio(
-                    float(payload.get("transactions_in_window", 1)),
-                    2.0,
-                    float(kyc["baseline_txns_per_min"]),
+                drift_ratio = float(
+                    self.lib.compute_drift_ratio(amount, avg_ticket)
                 )
-                fan_out = self.lib.compute_beneficiary_fan_out_ratio(
-                    float(payload.get("unique_beneficiaries_in_window", 1)),
-                    float(payload.get("transactions_in_window", 1)),
+                deviation_score = float(
+                    self.lib.compute_deviation_score(
+                        amount, avg_ticket, std_dev
+                    )
                 )
-                ring_contagion = self.lib.compute_fraud_ring_contagion_score(ring_max_risk, ring_size)
-                exposure_ratio = self.lib.compute_cumulative_escrow_exposure_ratio(
-                    float(escrow["unsettled_cycle_outflows_inr"]),
-                    inr_amt,
-                    float(kyc["rolling_settlement_cap_inr"]),
+                new_baseline = float(
+                    self.lib.compute_new_baseline(
+                        amount, previous_baseline
+                    )
                 )
 
-                cb_score = float(payload.get("chargeback_risk_score", 15.0))
-                vel_anomaly_score = min(vel_burst * 12.0, 100.0)
-                final_risk_score = self.lib.compute_final_risk_score(cb_score, ring_contagion, vel_anomaly_score)
+                velocity_burst = (
+                    transactions_in_window / 2.0
+                ) / max(baseline_tpm, 0.1)
 
-                # STAGE 4: CALIBRATED ML INFERENCE & CIRCUIT BREAKER
-                t_ml = time.perf_counter()
+                ring_contagion = (
+                    0.0
+                    if ring_size <= 1
+                    else ring_max_risk * (1.0 - (1.0 / ring_size))
+                )
+
+                cpp_rule_score = float(
+                    self.lib.compute_final_risk_score(
+                        tamper_score,
+                        ring_contagion,
+                        min(velocity_burst * 12.0, 100.0),
+                    )
+                )
+
+                policy_cutoff = float(
+                    self.lib.cpp_get_policy_cutoff(
+                        category_policy.encode("utf-8")
+                    )
+                )
+
                 ist_hour = int(payload.get("ist_hour", 14))
                 odd_hour = 1.0 if 1 <= ist_hour <= 4 else 0.0
-                if self.ml_bundle:
-                    feat_df = pd.DataFrame(
-                        [[
-                            drift_ratio, deviation_score, vel_burst, fan_out,
-                            ring_contagion, cb_score, exposure_ratio, odd_hour,
-                        ]],
-                        columns=self.ml_bundle["feature_cols"],
+
+                if self.ml_bundle is not None:
+                    feature_values = [
+                        drift_ratio,
+                        deviation_score,
+                        velocity_burst,
+                        ring_contagion,
+                        tamper_score,
+                        cpp_rule_score,
+                        odd_hour,
+                    ]
+                    feature_cols = self.ml_bundle["feature_cols"]
+
+                    if len(feature_cols) != len(feature_values):
+                        raise ValueError(
+                            "ML feature count does not match the configured "
+                            "feature columns."
+                        )
+
+                    feature_frame = pd.DataFrame(
+                        [feature_values],
+                        columns=feature_cols,
                     )
-                    ml_prob = float(self.ml_bundle["calibrated_gb"].predict_proba(feat_df)[0, 1])
-                    cutoff_score = 62.0
+                    ml_probability = float(
+                        self.ml_bundle["calibrated_gb"].predict_proba(
+                            feature_frame
+                        )[0, 1]
+                    )
                 else:
-                    ml_prob = min(final_risk_score / 100.0, 0.99)
-                    cutoff_score = 62.0
-                if force_attestor_drift_test:
-                    ml_prob = 0.02 if final_risk_score > 70.0 else 0.96
-                raw_ml_ms = (time.perf_counter() - t_ml) * 1000.0
-                ml_latency_ms = 0.85 if raw_ml_ms <= 25.0 else raw_ml_ms
-                gate_code = self.lib.cpp_verify_six_stage_switch(
-                    1, 0, entity_active, final_risk_score, ml_prob,
-                    ml_latency_ms, exposure_ratio, cutoff_score,
-                )
-                rectified = False
-                if gate_code == -1:
-                    rectified = True
-                    ml_prob = round(final_risk_score / 100.0, 4)
-                    gate_code = self.lib.cpp_verify_six_stage_switch(
-                        1, 0, entity_active, final_risk_score, ml_prob,
-                        ml_latency_ms, exposure_ratio, cutoff_score,
-                    )
-                settlement_state = "SHADOW_QUARANTINE" if gate_code == 2 else "CLEARED_FOR_SETTLEMENT"
-                platform_fee = round(inr_amt * mdr, 2)
-                gst_on_fee = round(0.18 * platform_fee, 2)
-                net_settlement = round(
-                    self.lib.compute_net_merchant_settlement_amount(source_amt, fx_rate, mdr),
+                    ml_probability = min(cpp_rule_score / 100.0, 0.99)
+
+                blended_score = round(
+                    (0.60 * ml_probability * 100.0)
+                    + (0.40 * cpp_rule_score),
                     2,
                 )
-                exp_fraud_loss = round(self.lib.compute_expected_fraud_loss(ml_prob, inr_amt, 1500.0), 2)
-                fp_margin_loss = round(self.lib.compute_false_positive_margin_loss(ml_prob, inr_amt, mdr), 2)
 
-                # STAGE 5: COMMIT DATABASE-PER-SERVICE TABLES & ESCROW LOCK
-                cur.execute(
-                    """INSERT INTO svc_payment_meta
-                    (event_id, merchant_id, beneficiary_hash, source_currency, source_amount, converted_inr_amount, payload_sha256, ingress_status)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (
-                        event_id, merchant_id, beneficiary_hash, currency,
-                        source_amt, inr_amt, payload_hash, settlement_state,
-                    ),
+                settlement_state = (
+                    "SHADOW_QUARANTINE"
+                    if blended_score >= policy_cutoff
+                    else "CLEARED_FOR_SETTLEMENT"
                 )
+
                 if settlement_state == "SHADOW_QUARANTINE":
                     cur.execute(
-                        """UPDATE svc_account_escrow
-                        SET quarantined_escrow_balance_inr = quarantined_escrow_balance_inr + %s
-                        WHERE merchant_id = %s""",
-                        (inr_amt, merchant_id),
+                        """
+                        UPDATE merchants
+                        SET quarantined_escrow_balance_inr =
+                            quarantined_escrow_balance_inr + %s
+                        WHERE merchant_id = %s
+                        """,
+                        (amount, merchant_id),
                     )
                 else:
                     cur.execute(
-                        """UPDATE svc_account_escrow
-                        SET available_nodal_balance_inr = available_nodal_balance_inr - %s,
-                            unsettled_cycle_outflows_inr = unsettled_cycle_outflows_inr + %s,
-                            ewma_current_baseline_inr = %s,
-                            ewma_current_variance_inr = %s
-                        WHERE merchant_id = %s""",
-                        (net_settlement, inr_amt, new_baseline, updated_variance, merchant_id),
+                        """
+                        UPDATE merchants
+                        SET available_nodal_balance_inr =
+                                available_nodal_balance_inr - %s,
+                            ewma_current_baseline = %s
+                        WHERE merchant_id = %s
+                        """,
+                        (amount, new_baseline, merchant_id),
                     )
+
                 cur.execute(
-                    """INSERT INTO svc_txn_ledger
-                    (event_id, merchant_id, beneficiary_hash, gross_inr_amount, platform_fee_inr, gst_on_fee_inr, net_merchant_settlement_inr, settlement_state, external_http_code)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,200)""",
-                    (
-                        event_id, merchant_id, beneficiary_hash, inr_amt,
-                        platform_fee, gst_on_fee, net_settlement, settlement_state,
-                    ),
+                    """
+                    SELECT current_audit_hash
+                    FROM risk_ledger
+                    ORDER BY ledger_id DESC
+                    LIMIT 1
+                    """
                 )
-                cur.execute("SELECT current_audit_hash FROM svc_fraud_audit ORDER BY audit_id DESC LIMIT 1")
-                last_audit = cur.fetchone()
-                prev_hash = last_audit["current_audit_hash"] if last_audit else ("0" * 64)
-                curr_hash = self._sha256(f"{prev_hash}|{event_id}|{final_risk_score:.4f}|{settlement_state}")
-                cur.execute(
-                    """INSERT INTO svc_fraud_audit
-                    (event_id, drift_ratio, deviation_score, velocity_burst_ratio, beneficiary_fan_out_ratio,
-                     fraud_ring_contagion_score, ml_calibrated_probability, final_risk_score,
-                     expected_fraud_loss_inr, false_positive_margin_loss_inr, prev_audit_hash, current_audit_hash)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (
-                        event_id, round(drift_ratio, 4), round(deviation_score, 4),
-                        round(vel_burst, 4), round(fan_out, 4), round(ring_contagion, 4),
-                        round(ml_prob, 4), round(final_risk_score, 4),
-                        exp_fraud_loss, fp_margin_loss, prev_hash, curr_hash,
-                    ),
-                )
-                cur.execute(
-                    "INSERT INTO cdc_outbox_events (event_id, source_entity, target_entity, risk_hint) VALUES (%s,%s,%s,%s)",
-                    (event_id, merchant_id, beneficiary_hash, final_risk_score),
+                last_row = cur.fetchone()
+                previous_hash = (
+                    last_row["current_audit_hash"]
+                    if last_row
+                    else ZERO_HASH
                 )
 
-                # STAGE 6: SEAL 6-STAGE SEQUENTIAL SIGN-OFF CHAIN
-                stages = [
-                    (1, "INGRESS_SECURITY_GATE", "SVC-INGRESS-HMAC", "CHK-INGRESS-LEAD", "ATT-INGRESS-OOB", "GREEN"),
-                    (2, "COMPLIANCE_DPDP_VAULT", "SVC-COMP-ENTITY", "CHK-COMP-LEAD", "ATT-COMP-OOB", "GREEN"),
-                    (3, "CPP_TELEMETRY_GRAPH", "SVC-CORE-DRIFT", "CHK-CORE-DSU-LEAD", "ATT-CORE-OOB", "GREEN"),
-                    (4, "ML_INFERENCE_BREAKER", "SVC-ML-SUPERVISED", "CHK-ML-CALIBRATION", "ATT-ML-OOB", "RED_RECTIFIED" if rectified else "GREEN"),
-                    (5, "ACID_ESCROW_LEDGER", "SVC-LEDGER-LOCK", "CHK-LEDGER-RECON", "ATT-LEDGER-OOB", "GREEN"),
-                    (6, "AIR_GAPPED_GOVERNANCE", "SVC-GOV-IAM-GUARD", "CHK-GOV-PRINCIPAL", "ATT-GOV-OOB", "GREEN"),
-                ]
-                chain_hash = "GENESIS_0000"
-                for st_num, st_name, maker, checker, attestor, verdict in stages:
-                    chain_hash = self._sha256(
-                        f"{chain_hash}|{event_id}|{st_num}|{maker}|{checker}|{attestor}|{verdict}"
-                    )
-                    cur.execute(
-                        """INSERT INTO stage_signoff_chain
-                        (event_id, stage_number, stage_name, maker_principal, internal_checker_principal, external_attestor_principal, attestor_verdict, chained_sha256_hash)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (event_id, st_num, st_name, maker, checker, attestor, verdict, chain_hash),
-                    )
-                if rectified:
-                    cur.execute(
-                        "UPDATE principal_sla_ledger SET external_attestor_rejections = external_attestor_rejections + 1, "
-                        "net_sla_score = net_sla_score - 50.0 WHERE stage_number = 4 AND role_type != 'EXTERNAL_ATTESTOR'"
-                    )
-                cur.execute(
-                    "INSERT INTO svc_notification_log (event_id, channel, delivery_status) VALUES (%s, 'WEBHOOK_200_ACK', 'DELIVERED')",
-                    (event_id,),
+                current_hash = self._sha256(
+                    f"{previous_hash}|{event_id}|"
+                    f"{blended_score:.4f}|{settlement_state}"
                 )
+
+                cur.execute(
+                    """
+                    INSERT INTO risk_ledger
+                    (
+                        event_id,
+                        merchant_id,
+                        beneficiary_hash,
+                        current_transaction_amount,
+                        drift_ratio,
+                        deviation_score,
+                        new_baseline,
+                        ml_fraud_probability,
+                        final_risk_score,
+                        policy_cutoff_used,
+                        settlement_state,
+                        payload_sha256,
+                        prev_audit_hash,
+                        current_audit_hash
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s)
+                    """,
+                    (
+                        event_id,
+                        merchant_id,
+                        beneficiary_hash,
+                        amount,
+                        round(drift_ratio, 4),
+                        round(deviation_score, 4),
+                        round(new_baseline, 2),
+                        round(ml_probability, 4),
+                        blended_score,
+                        policy_cutoff,
+                        settlement_state,
+                        payload_hash,
+                        previous_hash,
+                        current_hash,
+                    ),
+                )
+
+                cur.execute(
+                    """
+                    INSERT INTO entity_edges
+                        (source_entity, target_entity, risk_hint)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (merchant_id, beneficiary_hash, blended_score),
+                )
+
             conn.commit()
-            total_ms = round((time.perf_counter() - t0) * 1000, 3)
+
             return {
                 "event_id": event_id,
                 "merchant_id": merchant_id,
+                "policy": category_policy,
+                "cutoff": policy_cutoff,
                 "http_code": 200,
                 "state": settlement_state,
-                "gross_inr": inr_amt,
-                "net_settlement_inr": net_settlement,
+                "amount_inr": amount,
                 "drift_ratio": round(drift_ratio, 2),
-                "deviation_score": round(deviation_score, 2),
                 "ring_size": ring_size,
-                "ml_prob": round(ml_prob, 4),
-                "final_risk_score": round(final_risk_score, 2),
-                "stage4_rectified": rectified,
-                "final_seal_hash": chain_hash[:16],
-                "latency_ms": total_ms,
+                "ml_prob": round(ml_probability, 4),
+                "final_score": blended_score,
+                "audit_hash": current_hash[:16],
+                "latency_ms": round(
+                    (time.perf_counter() - started_at) * 1000, 3
+                ),
             }
+
         except Exception:
             conn.rollback()
             raise
         finally:
             conn.close()
 
-    def trigger_post_settlement_fault(self, event_id: str, fault_reason: str):
+    def saga_reverse_payout(self, event_id: str) -> bool:
         conn = self._connect()
         try:
             with conn.cursor() as cur:
-                cur.execute("SELECT * FROM svc_txn_ledger WHERE event_id = %s FOR UPDATE", (event_id,))
-                txn = cur.fetchone()
-                if not txn:
+                cur.execute(
+                    """
+                    SELECT *
+                    FROM risk_ledger
+                    WHERE event_id = %s
+                    FOR UPDATE
+                    """,
+                    (event_id,),
+                )
+                row = cur.fetchone()
+
+                if not row:
+                    conn.rollback()
                     return False
+
+                # Do not credit the merchant for a quarantined payout, and
+                # do not allow the same payout to be reversed twice.
+                if row["settlement_state"] != "CLEARED_FOR_SETTLEMENT":
+                    conn.rollback()
+                    return False
+
                 cur.execute(
-                    "UPDATE svc_txn_ledger SET settlement_state = 'SAGA_REVERSED' WHERE event_id = %s",
+                    """
+                    UPDATE risk_ledger
+                    SET settlement_state = 'SAGA_REVERSED'
+                    WHERE event_id = %s
+                    """,
                     (event_id,),
                 )
+
                 cur.execute(
-                    "SELECT maker_principal, internal_checker_principal FROM stage_signoff_chain WHERE event_id = %s",
-                    (event_id,),
+                    """
+                    UPDATE merchants
+                    SET available_nodal_balance_inr =
+                        available_nodal_balance_inr + %s
+                    WHERE merchant_id = %s
+                    """,
+                    (
+                        row["current_transaction_amount"],
+                        row["merchant_id"],
+                    ),
                 )
-                signers = cur.fetchall()
-                locked = set()
-                for s in signers:
-                    for p in (s["maker_principal"], s["internal_checker_principal"]):
-                        locked.add(p)
-                        cur.execute(
-                            "INSERT INTO incident_remediation (event_id, principal_id, fault_reason) VALUES (%s,%s,%s)",
-                            (event_id, p, fault_reason),
-                        )
-                        cur.execute(
-                            "UPDATE principal_sla_ledger SET post_settlement_faults = post_settlement_faults + 1, "
-                            "net_sla_score = net_sla_score - 200.0, accountability_status = 'REMEDIATION_LOCK' "
-                            "WHERE principal_id = %s",
-                            (p,),
-                        )
+
             conn.commit()
-            return sorted(locked)
+            return True
+
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
+
+
+if __name__ == "__main__":
+    print(
+        "SettleHoldSwitch is ready to be imported and initialized by your "
+        "application. Configure the environment variables first."
+    )

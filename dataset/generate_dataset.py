@@ -1,11 +1,11 @@
-import csv
+﻿import csv
 import hashlib
 import os
 import random
 
 random.seed(42)
 
-OUTPUT_CSV = os.path.join(os.path.dirname(__file__), "india_merchant_risk_2000.csv")
+OUTPUT_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "india_merchant_risk_2000.csv")
 
 MERCHANT_PROFILES = [
     ("MERCH_BLR_001", "Koramangala Electronics Pvt Ltd", "STANDARD", 18000.0, 4200.0, 0.6, 450000.0, 0.020),
@@ -33,64 +33,48 @@ def generate():
             base_tpm, rolling_cap, mdr
         ) = merch
 
-        currency = random.choices(["INR", "USD", "EUR"], weights=[0.90, 0.07, 0.03])[0]
-        fx_rate = {"INR": 1.0, "USD": 84.5, "EUR": 91.2}[currency]
         ist_hour = random.randint(0, 23)
-
         roll = random.random()
 
-        if roll < 0.870:
-            # Normal organic traffic (with occasional noisy spikes)
-            inr_amount = max(250.0, random.gauss(avg_ticket, std_dev * 1.35))
-            txns_in_window = max(1, int(random.gauss(base_tpm * 2.2, 1.5)))
-            unique_beneficiaries = max(1, int(txns_in_window * random.uniform(0.5, 1.0)))
-            ring_size = random.choices([1, 2, 3], weights=[0.85, 0.11, 0.04])[0]
-            ring_max_risk = random.uniform(5.0, 42.0)
-            chargeback_history_score = random.uniform(5.0, 44.0)
-            unsettled_cycle = random.uniform(0.05, 0.65) * rolling_cap
+        if roll < 0.865:
+            inr_amount = max(250.0, random.gauss(avg_ticket, std_dev * 1.6))
+            txns_in_window = max(1, int(random.gauss(base_tpm * 2.2, 1.8)))
+            ring_size = random.choices([1, 2, 3, 4], weights=[0.80, 0.12, 0.05, 0.03])[0]
+            ring_max_risk = random.uniform(5.0, 52.0)
+            document_tamper_score = random.uniform(5.0, 54.0)
             attack_pattern = "NORMAL_ORGANIC"
             is_fraud = 0
 
         elif roll < 0.935:
-            # Legitimate Flash Sale / Vendor Payout Burst (Overlaps heavily with Fraud!)
-            ist_hour = random.choices([2, 11, 15, 21], weights=[0.20, 0.30, 0.30, 0.20])[0]
-            inr_amount = avg_ticket * random.uniform(3.5, 8.5)
-            txns_in_window = max(4, int(base_tpm * random.uniform(3.5, 8.0)))
-            unique_beneficiaries = random.randint(1, 4)
-            ring_size = random.choices([1, 2, 3, 4], weights=[0.50, 0.25, 0.15, 0.10])[0]
-            ring_max_risk = random.uniform(18.0, 58.0)
-            chargeback_history_score = random.uniform(15.0, 56.0)
-            unsettled_cycle = random.uniform(0.45, 0.95) * rolling_cap
+            ist_hour = random.choices([2, 11, 15, 21], weights=[0.25, 0.25, 0.25, 0.25])[0]
+            inr_amount = avg_ticket * random.uniform(3.8, 9.5)
+            txns_in_window = max(5, int(base_tpm * random.uniform(4.0, 10.0)))
+            ring_size = random.choices([1, 2, 3, 4, 5], weights=[0.35, 0.25, 0.20, 0.12, 0.08])[0]
+            ring_max_risk = random.uniform(28.0, 72.0)
+            document_tamper_score = random.uniform(25.0, 68.0)
             attack_pattern = "LEGIT_FLASH_SALE"
             is_fraud = 0
 
         elif roll < 0.970:
-            # Autonomous AI Agent Burst Drain (CERT-In CIAD-2026-0046 pattern)
-            ist_hour = random.choices([1, 2, 3, 4, 14], weights=[0.22, 0.22, 0.22, 0.22, 0.12])[0]
-            inr_amount = avg_ticket * random.uniform(4.2, 13.5)
-            txns_in_window = random.randint(7, 30)
-            unique_beneficiaries = random.randint(3, 14)
+            ist_hour = random.choices([1, 2, 3, 4, 14], weights=[0.20, 0.20, 0.20, 0.20, 0.20])[0]
+            inr_amount = avg_ticket * random.uniform(3.5, 12.5)
+            txns_in_window = random.randint(6, 28)
             ring_size = random.randint(2, 8)
-            ring_max_risk = random.uniform(48.0, 95.0)
-            chargeback_history_score = random.uniform(42.0, 92.0)
-            unsettled_cycle = random.uniform(0.60, 1.30) * rolling_cap
+            ring_max_risk = random.uniform(42.0, 92.0)
+            document_tamper_score = random.uniform(36.0, 90.0)
             attack_pattern = "AGENTIC_BURST_DRAIN"
             is_fraud = 1
 
         else:
-            # Low-and-Slow Coordinated Mule-Ring Smurfing (Camouflaged near normal ticket size)
-            inr_amount = avg_ticket * random.uniform(0.80, 1.85)
+            inr_amount = avg_ticket * random.uniform(0.75, 2.2)
             txns_in_window = random.randint(2, 8)
-            unique_beneficiaries = random.randint(2, 6)
-            ring_size = random.randint(2, 9)
-            ring_max_risk = random.uniform(45.0, 90.0)
-            chargeback_history_score = random.uniform(38.0, 85.0)
-            unsettled_cycle = random.uniform(0.55, 1.15) * rolling_cap
+            ring_size = random.randint(2, 8)
+            ring_max_risk = random.uniform(38.0, 86.0)
+            document_tamper_score = random.uniform(32.0, 82.0)
             attack_pattern = "MULE_RING_SMURFING"
             is_fraud = 1
 
-        source_amount = round(inr_amount / fx_rate, 2)
-        inr_amount = round(source_amount * fx_rate, 2)
+        inr_amount = round(inr_amount, 2)
         beneficiary_hash = (
             random.choice(MULE_RING_VPAS)
             if is_fraud == 1
@@ -99,21 +83,18 @@ def generate():
 
         rows.append([
             event_id, merchant_id, category_policy, beneficiary_hash,
-            currency, source_amount, fx_rate, inr_amount,
-            avg_ticket, std_dev, base_tpm, rolling_cap, mdr,
-            ist_hour, txns_in_window, unique_beneficiaries,
-            ring_size, round(ring_max_risk, 2), round(chargeback_history_score, 2),
-            round(unsettled_cycle, 2), attack_pattern, is_fraud
+            inr_amount, avg_ticket, std_dev, base_tpm, rolling_cap, mdr,
+            ist_hour, txns_in_window, ring_size, round(ring_max_risk, 2),
+            round(document_tamper_score, 2), attack_pattern, is_fraud
         ])
 
     headers = [
         "event_id", "merchant_id", "category_policy", "beneficiary_hash",
-        "source_currency", "source_amount", "locked_exchange_rate", "converted_inr_amount",
-        "verified_avg_ticket_inr", "historical_std_dev_inr", "baseline_txns_per_min",
+        "current_transaction_amount", "verified_average_ticket_size",
+        "historical_standard_deviation", "baseline_transactions_per_minute",
         "rolling_settlement_cap_inr", "merchant_discount_rate", "ist_hour",
-        "transactions_in_window", "unique_beneficiaries_in_window",
-        "connected_ring_size", "maximum_linked_account_risk", "chargeback_risk_score",
-        "unsettled_cycle_outflows_inr", "attack_pattern", "is_fraud"
+        "transactions_in_window", "connected_ring_size", "maximum_linked_account_risk",
+        "document_tamper_score", "attack_pattern", "is_fraud"
     ]
 
     with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
@@ -122,7 +103,7 @@ def generate():
         writer.writerows(rows)
 
     fraud_count = sum(r[-1] for r in rows)
-    print(f"Generated {len(rows)} rows -> {OUTPUT_CSV} (Fraud/Adversarial: {fraud_count} | Legitimate: {len(rows) - fraud_count})")
+    print(f"Generated {len(rows)} rows -> {OUTPUT_CSV} (Fraud: {fraud_count} | Legitimate: {len(rows) - fraud_count})")
 
 if __name__ == "__main__":
     generate()
