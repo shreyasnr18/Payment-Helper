@@ -1,0 +1,21 @@
+name: SettleHold & SentiPay CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies & compile C++17 shared library
+        run: |
+          pip install -r requirements.txt
+          g++ -O3 -std=c++17 -shared -fPIC cpp_core/hot_path_engine.cpp -o cpp_core/librisk_core.so
+      - name: Run Unit, Security & Performance Budget Tests
+        run: python -m unittest discover -s tests -v

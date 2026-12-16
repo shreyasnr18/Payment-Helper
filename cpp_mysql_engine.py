@@ -1,6 +1,7 @@
 import ctypes
 import hashlib
 import hmac
+import importlib.util as _ilu
 import json
 import math
 import os
@@ -18,6 +19,18 @@ DLL_PATH = BASE_DIR / "cpp_core" / "risk_core.dll"
 MODEL_PATH = BASE_DIR / "ml_brain" / "risk_model.joblib"
 
 ZERO_HASH = "0" * 64
+
+
+def _load_backend_mod(name: str, filename: str):
+    path = os.path.join(BASE_DIR, "backend", filename)
+    spec = _ilu.spec_from_file_location(name, path)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_RESIL = _load_backend_mod("db_resil", "05_resilience_and_faults.py")
+_DBMOD = _load_backend_mod("db_stor", "06_database_and_storage.py")
 
 
 class SettleHoldSwitch:
@@ -40,6 +53,8 @@ class SettleHoldSwitch:
             "cursorclass": pymysql.cursors.DictCursor,
             "autocommit": False,
         }
+
+        self.pool = _DBMOD.MySQLConnectionPool(self.db_config, pool_size=6)
 
         self.lib = self._load_cpp_dll()
         self.ml_bundle = (
@@ -127,7 +142,15 @@ class SettleHoldSwitch:
         return lib
 
     def _connect(self):
-        return pymysql.connect(**self.db_config)
+        if not _RESIL.MYSQL_CIRCUIT.can_execute():
+            raise RuntimeError("MySQL circuit breaker is OPEN — failing closed")
+        try:
+            conn = _RESIL.retry_with_exponential_backoff(self.pool.acquire, max_retries=3)
+            _RESIL.MYSQL_CIRCUIT.record_success()
+            return conn
+        except Exception:
+            _RESIL.MYSQL_CIRCUIT.record_failure()
+            raise
 
     def sign_payload(self, raw_bytes: bytes) -> str:
         """Return the HMAC-SHA256 signature for a payload.
@@ -152,8 +175,6 @@ class SettleHoldSwitch:
             raise TypeError("raw_bytes must be bytes or bytearray.")
 
         return hmac.new(bytes(secret), bytes(raw_bytes), hashlib.sha256).hexdigest()
-
-
 
     @staticmethod
     def _sha256(text: str) -> str:
@@ -535,7 +556,7 @@ class SettleHoldSwitch:
             conn.rollback()
             raise
         finally:
-            conn.close()
+            self.pool.release(conn)
 
     def saga_reverse_payout(self, event_id: str) -> bool:
         conn = self._connect()
@@ -591,7 +612,7 @@ class SettleHoldSwitch:
             conn.rollback()
             raise
         finally:
-            conn.close()
+            self.pool.release(conn)
 
 
 if __name__ == "__main__":
