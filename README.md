@@ -137,9 +137,6 @@ Every live test records non-synthetic metrics in `ledgerconnect/live_telemetry.p
 
 ## 7. Honest Limitations (What Is Simulated vs. Live)
 
-> [!NOTE]
-> Documented transparently so evaluators and reviewers know exactly what is real today and what requires production hardening.
-
 - **Synthetic vs. Real Transaction Data:** The 800-row unseen holdout (`AUC 0.8195`, `ECE 0.0473`, `+₹273,800`) is generated from a seeded simulation (`generator/generate_recon_data.py`, seed 97). Live payment checks run against **Razorpay Test Mode**, not real bank settlement accounts.
 - **No Direct Bank Core Access:** Bank credits are verified via gateway APIs, uploaded CSV statements, and manual escalation emails via **AWS SNS**. Direct automated bank-feed reads (e.g., RBI Account Aggregator production license) are not wired yet.
 - **SQLite `/tmp` on Lambda:** Active queue state on AWS Lambda uses ephemeral `/tmp` SQLite WAL storage; immutable snapshots are archived to **Amazon S3**, and permanent multi-device state sync supports optional **DynamoDB** (`RECON_DDB_TABLE`).
