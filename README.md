@@ -135,6 +135,20 @@ Every live test records non-synthetic metrics in `ledgerconnect/live_telemetry.p
 
 ---
 
+## 7. Honest Limitations (What Is Simulated vs. Live)
+
+> [!NOTE]
+> Documented transparently so evaluators and reviewers know exactly what is real today and what requires production hardening.
+
+- **Synthetic vs. Real Transaction Data:** The 800-row unseen holdout (`AUC 0.8195`, `ECE 0.0473`, `+₹273,800`) is generated from a seeded simulation (`generator/generate_recon_data.py`, seed 97). Live payment checks run against **Razorpay Test Mode**, not real bank settlement accounts.
+- **No Direct Bank Core Access:** Bank credits are verified via gateway APIs, uploaded CSV statements, and manual escalation emails via **AWS SNS**. Direct automated bank-feed reads (e.g., RBI Account Aggregator production license) are not wired yet.
+- **SQLite `/tmp` on Lambda:** Active queue state on AWS Lambda uses ephemeral `/tmp` SQLite WAL storage; immutable snapshots are archived to **Amazon S3**, and permanent multi-device state sync supports optional **DynamoDB** (`RECON_DDB_TABLE`).
+- **Heuristic Voice Anti-Spoof:** The browser acoustic check (voiced-frame spectral flatness, pitch jitter, HF rolloff, ZCR variance) blocks basic flat/synthetic TTS replays, but is **not** a deepfake-grade neural anti-spoofing model trained on studio voice-cloning attacks.
+- **Single-Region Deployment:** Production failover (`us-east-1` → `ap-south-1`) is designed as active-passive serverless Lambda, but currently deployed in a single region (`us-east-1`) to stay inside the free tier.
+- **Chrome Extension Scope:** The Manifest V3 overlay embeds the Payment Helper UI safely beside any ERP; it does not directly read or write into proprietary third-party ERP databases without an institution's API credentials.
+
+---
+
 ## Quick Start (Local)
 
 ```bash
