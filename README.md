@@ -146,21 +146,13 @@ Every live test records non-synthetic metrics in `ledgerconnect/live_telemetry.p
 
 ---
 
-## Quick Start (Local)
+## Live Demo
 
-```bash
-pip install -r requirements.txt
-python server.py --port 8000
-# Open http://127.0.0.1:8000
-```
+Open the live deployed application directly in your browser (hosted on AWS Lambda `us-east-1`):
 
-## Package for AWS Lambda
+[![Open Payment Helper](https://img.shields.io/badge/Live%20Demo-Open%20Payment%20Helper-2484c6?style=for-the-badge&logo=amazonaws&logoColor=white)](https://ehya23cown5bbzkrzwel5y5ut40jfxqg.lambda-url.us-east-1.on.aws/)
 
-```bash
-python ops.py package-lambda
-# Upload payment_helper_lambda.zip to AWS Lambda (Python 3.12)
-# Set env vars: RECON_S3_BUCKET, RECON_SNS_TOPIC_ARN, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GEMINI_API_KEY
-```
+**Direct URL:** https://ehya23cown5bbzkrzwel5y5ut40jfxqg.lambda-url.us-east-1.on.aws/
 
 ## Repository Layout
 
