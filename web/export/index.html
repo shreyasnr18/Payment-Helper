@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Export — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Export &amp; College Setup</h1>
+        <p>Customize your A4 printout letterhead and export data directly to Excel, Word, MySQL, or Power BI.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">College A4 Header &amp; Footer</h2></div>
+        <div class="card-body">
+          <div style="display:grid;gap:10px;margin-bottom:12px;">
+            <input type="text" id="lh-head" placeholder="College Name & Address (Top Header)">
+            <input type="text" id="lh-foot" placeholder="Accounts Office Phone / Email / Website (Bottom Footer)">
+            <input type="text" id="erp-url" placeholder="Your College ERP API URL (optional)">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-dark" onclick="saveLetterhead()">Save Settings</button>
+            <button class="btn" onclick="applyLetterheadPrint()">Test A4 Printout</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Export Connectors (1-Click Download)</h2></div>
+        <div class="card-body">
+          <p class="muted" style="margin-top:0;">Download your live reconciliation data in the format your college already uses:</p>
+          <div class="grid-2" style="gap:10px;">
+            <button class="btn btn-dark" onclick="exportExcel()">Excel (.csv)</button>
+            <button class="btn" onclick="exportWord()">Word Doc (.doc)</button>
+            <button class="btn" onclick="exportMySQL()">MySQL (.sql)</button>
+            <button class="btn" onclick="exportPowerBI()">Power BI (.json)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:18px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Live Runtime Telemetry &amp; Accuracy Metrics</h2>
+          <div class="muted" style="font-size:12.5px;">Computed dynamically in real time as you use AWS Lambda, Camera Agent, Voice Agent, and Payment Check — zero hardcoded percentages.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-dark" onclick="loadLiveMetrics()">Refresh Metrics</button>
+          <button class="btn btn-sm" onclick="exportMetricsJson()">Download Metrics (.json)</button>
+          <button class="btn btn-sm" onclick="resetLiveMetrics()">Reset Counters</button>
+        </div>
+      </div>
+      <div class="card-body" id="live-metrics-box">
+        <div class="muted">Loading live runtime telemetry...</div>
+      </div>
+    </section>
+  </main>
+  <script src="/shared/app.js"></script>
+  <script src="/export/export.js"></script>
+</body>
+</html>

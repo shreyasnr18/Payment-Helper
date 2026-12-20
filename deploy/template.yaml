@@ -1,0 +1,161 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Multi-Rail AI Finance Controller & Settlement Control Plane (us-east-1).
+  Serverless AWS architecture: arm64 Python 3.12 Lambda Function URL, DynamoDB state & hash-chained
+  ledger tables, S3 encrypted audit-bundle archive bucket, and least-privilege scoped IAM policies.
+
+Parameters:
+  ControllerMandateSecret:
+    Type: String
+    Default: lc_mandate_signing_secret_2026
+    NoEcho: true
+  RazorpayWebhookSecret:
+    Type: String
+    Default: rzp_whsec_controller_2026
+    NoEcho: true
+  CloudflareAccountId:
+    Type: String
+    Default: ""
+  CloudflareApiToken:
+    Type: String
+    Default: ""
+    NoEcho: true
+
+Resources:
+  ControllerStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: finance-controller-state
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  ControllerLedgerTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: finance-controller-ledger
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  ControllerGraphTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: finance-controller-graph
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  ReconAuditArchiveBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTransientSnapshots30d
+            Status: Enabled
+            ExpirationInDays: 30
+
+  ControllerFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/multi-rail-finance-controller
+      RetentionInDays: 3
+
+  FinanceControllerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ControllerFunctionLogGroup
+    Properties:
+      FunctionName: multi-rail-finance-controller
+      CodeUri: ..
+      Handler: lambda_handler.handler
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      MemorySize: 256
+      Timeout: 15
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          RECON_DB_PATH: /tmp/recon_controller.db
+          RECON_S3_BUCKET: !Ref ReconAuditArchiveBucket
+          CONTROLLER_MANDATE_SECRET: !Ref ControllerMandateSecret
+          RAZORPAY_WEBHOOK_SECRET: !Ref RazorpayWebhookSecret
+          CF_ACCOUNT_ID: !Ref CloudflareAccountId
+          CF_API_TOKEN: !Ref CloudflareApiToken
+          LEDGERCONNECT_STORE: auto
+          LEDGERCONNECT_MERCHANTS_TABLE: !Ref ControllerStateTable
+          LEDGERCONNECT_LEDGER_TABLE: !Ref ControllerLedgerTable
+          LEDGERCONNECT_GRAPH_TABLE: !Ref ControllerGraphTable
+      FunctionUrlConfig:
+        AuthType: NONE
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+                - dynamodb:Scan
+                - dynamodb:DescribeTable
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !GetAtt ControllerStateTable.Arn
+                - !GetAtt ControllerLedgerTable.Arn
+                - !GetAtt ControllerGraphTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+              Resource:
+                - !Sub "${ReconAuditArchiveBucket.Arn}/*"
+
+Outputs:
+  ControllerFunctionUrl:
+    Description: Live AWS us-east-1 Finance Controller Console & API Endpoint
+    Value: !GetAtt FinanceControllerFunctionUrl.FunctionUrl
+  AuditArchiveBucketName:
+    Description: Encrypted S3 Audit Bundle Archive Bucket
+    Value: !Ref ReconAuditArchiveBucket

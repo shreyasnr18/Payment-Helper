@@ -1,0 +1,292 @@
+/* Hero */
+.hero-box {
+  border: 1px solid var(--line);
+  background: var(--alt);
+  padding: 56px 40px;
+  margin-bottom: 34px;
+}
+.proj-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.hero-box h1 {
+  font-size: clamp(28px, 4.1vw, 44px);
+  line-height: 1.12;
+  letter-spacing: -1.1px;
+  margin: 0 0 14px;
+  max-width: 780px;
+}
+.lead {
+  font-size: 15.5px;
+  color: var(--ink2);
+  max-width: 680px;
+  margin: 0 0 26px;
+  line-height: 1.6;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-tour {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--blue-bg);
+  font-weight: 600;
+}
+.btn-tour:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+.section-block { margin-bottom: 48px; }
+.sec-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--blue);
+  margin-bottom: 14px;
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1), transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+/* 3D Moving Connector Strip */
+.marquee-box {
+  border: 1px solid var(--line);
+  background: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+  perspective: 800px;
+}
+.marquee-track {
+  display: inline-flex;
+  animation: scrollLeft 26s linear infinite;
+}
+.marquee-track:hover { animation-play-state: paused; }
+.conn-pill {
+  padding: 15px 26px;
+  border-right: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 180ms ease, background 180ms ease;
+}
+.conn-pill:hover { transform: translateY(-2px); background: var(--alt); }
+.conn-pill i { width: 7px; height: 7px; background: var(--blue); display: inline-block; }
+.conn-pill.bank i { background: var(--sage); }
+@keyframes scrollLeft {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Sequential Animated System Design Data Flow */
+.flow-chain {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  padding: 14px 4px 18px;
+  perspective: 900px;
+}
+.flow-node {
+  flex: 1 0 165px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  padding: 16px 14px;
+  box-shadow: 4px 4px 0 var(--line2);
+  display: grid;
+  gap: 4px;
+  opacity: 0;
+  transform: scale(0.88) translateY(10px);
+  transition: opacity 380ms cubic-bezier(0.16, 1, 0.3, 1), transform 420ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease;
+}
+.flow-node.on {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+.flow-node:hover {
+  box-shadow: 7px 7px 0 var(--ink);
+  transform: translate(-2px, -2px);
+}
+.flow-node.accent { background: var(--blue-bg); border-color: var(--blue); }
+.flow-node.sage { background: var(--sage-bg); border-color: var(--sage); }
+.fn-idx { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--muted); }
+.flow-node b { font-size: 13.5px; }
+.flow-node span { font-family: var(--mono); font-size: 11px; color: var(--ink2); }
+
+.flow-arrow {
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.flow-arrow i {
+  display: block;
+  height: 2px;
+  width: 0%;
+  background: var(--ink);
+  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.flow-arrow b {
+  font-family: var(--mono);
+  font-size: 18px;
+  line-height: 1;
+  margin-left: -4px;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 180ms ease 240ms;
+}
+.flow-arrow.on { opacity: 1; }
+.flow-arrow.on i { width: 100%; }
+.flow-arrow.on b { opacity: 1; }
+
+/* Wired Tab-by-Tab Walkthrough */
+.wired-list { display: grid; gap: 0; }
+.wired-row {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.wire-down {
+  width: 2px;
+  height: 36px;
+  background: var(--line2);
+  margin-left: 24%;
+  position: relative;
+}
+.wire-down::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--ink);
+}
+.mini-shot {
+  display: block;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  background: #fff;
+  padding: 14px;
+  box-shadow: 5px 5px 0 var(--line2);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+.mini-shot:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.ms-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.ms-pill {
+  padding: 3px 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--ink);
+}
+.ms-pill.dark { background: var(--ink); color: #fff; }
+.ms-tag {
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ms-tag.blue { background: var(--blue-bg); color: var(--blue); }
+.ms-tag.green { background: var(--sage-bg); color: var(--sage); }
+.ms-tag.amber { background: var(--amber-bg); color: var(--amber); }
+.ms-tag.red { background: var(--coral-bg); color: var(--coral); }
+.ms-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ms-kpis > div {
+  border: 1px solid var(--line);
+  background: var(--alt);
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ms-table > div, .ms-card, .ms-input {
+  border: 1px solid var(--line);
+  padding: 7px 9px;
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  background: #fff;
+}
+.ms-card.ok { background: var(--sage-bg); border-color: rgba(29, 154, 108, 0.35); }
+.ms-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ms-grid > div {
+  border: 1px solid var(--line);
+  background: var(--alt);
+  padding: 7px 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.exp-idx {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-bottom: 6px;
+}
+.exp-col h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: -0.3px; }
+.exp-col p { margin: 0; font-size: 14px; color: var(--ink2); line-height: 1.6; }
+
+/* Tutorial Banner */
+.tut-banner {
+  border: 1px solid var(--ink);
+  background: var(--alt);
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.tut-row {
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 16px;
+  display: grid;
+  gap: 5px;
+}
+.tut-row b { font-size: 13.5px; }
+.tut-row span { font-size: 13px; color: var(--ink2); line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .wired-row { grid-template-columns: 1fr; gap: 14px; }
+  .wire-down { margin-left: 50%; }
+  .flow-chain { flex-direction: column; align-items: stretch; }
+  .flow-arrow { flex: 0 0 24px; justify-content: center; transform: rotate(90deg); }
+}

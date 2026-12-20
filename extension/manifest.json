@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Payment Helper — ERP Overlay",
+  "version": "1.0.0",
+  "description": "Lightweight floating icon or bar that embeds Payment Helper directly inside any college ERP via AWS Lambda.",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Payment Helper Layout"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

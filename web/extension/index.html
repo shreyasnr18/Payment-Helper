@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chrome Extension — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Payment Helper Chrome Extension</h1>
+        <p>Embed Payment Helper safely inside any college ERP without touching their code or exposing ERP credentials.</p>
+      </div>
+      <a class="btn btn-dark btn-lg" href="/extension/payment-helper-extension.zip" download>Download Extension (.zip)</a>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">4 Position Customizations</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;font-size:13.5px;">
+          <div><b>1. Left Floating Icon</b> — compact square `FC` button pinned bottom-left.</div>
+          <div><b>2. Right Floating Icon</b> — compact square `FC` button pinned bottom-right.</div>
+          <div><b>3. Top Horizontal Bar</b> — slim full-width bar docked along the top edge.</div>
+          <div><b>4. Bottom Horizontal Bar</b> — slim full-width bar docked along the bottom edge.</div>
+          <div class="muted" style="margin-top:4px;">Click the extension icon in Chrome's toolbar anytime to switch positions live.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">3-Step Install (Zero IT Needed)</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;font-size:13.5px;">
+          <div><b>Step 1:</b> Click <b>Download Extension (.zip)</b> above and unzip the folder.</div>
+          <div><b>Step 2:</b> Open Chrome → go to <code class="mono">chrome://extensions</code> → turn on <b>Developer mode</b> (top right).</div>
+          <div><b>Step 3:</b> Click <b>Load unpacked</b> and select the unzipped <b>extension</b> folder.</div>
+          <div class="muted" style="margin-top:4px;">All heavy processing stays on AWS Lambda — the extension itself is only a tiny overlay.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/shared/app.js"></script>
+  <script>renderTopbar("profile");</script>
+</body>
+</html>

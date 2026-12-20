@@ -1,0 +1,122 @@
+{
+  "rulebook_version": "2026.12.19",
+  "regulatory_authority": "RBI/2019-20/67 Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions (₹100/day beyond T+5)",
+  "supported_rails": ["RAZORPAY", "STRIPE", "PAYPAL", "BANK_DIRECT"],
+  "default_constants": {
+    "clerk_review_cost_paise": 65000,
+    "auto_exec_cost_paise": 1500,
+    "rbi_tat_penalty_per_day_paise": 10000,
+    "expected_overdue_days_if_stalled": 6,
+    "chargeback_escalation_fee_paise": 120000,
+    "chargeback_probability_if_unresolved": 0.35,
+    "human_resolve_rate": 0.82,
+    "wrong_close_recovery_fraction": 0.08
+  },
+  "discrepancy_codes": {
+    "RCN_01_DROPPED_WEBHOOK": {
+      "title": "Captured at Gateway, Portal Stuck UNPAID (Callback Timeout)",
+      "target_action": "CLEAR_RECEIPT",
+      "rail_endpoint": "GET /v1/payments/:id -> ERP UPDATE PAID",
+      "rbi_tat_window_days": 5,
+      "max_settlement_lag_hours": 96,
+      "required_artifacts": [
+        {"kind": "erp_bill_record", "check_field": "bill_amount_paise"},
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "acquirer_rrn_proof", "check_field": "rrn_utr"}
+      ],
+      "provenance": "rbi_tat_and_gateway_docs"
+    },
+    "RCN_02_PANIC_DUPLICATE": {
+      "title": "Double-Captured Same Bill ID Within Session Window",
+      "target_action": "REFUND_DUPLICATE",
+      "rail_endpoint": "POST /v1/payments/:second_payment_id/refund",
+      "rbi_tat_window_days": 5,
+      "max_settlement_lag_hours": 120,
+      "required_artifacts": [
+        {"kind": "erp_bill_record", "check_field": "bill_amount_paise"},
+        {"kind": "primary_capture_log", "check_field": "primary_payment_id"},
+        {"kind": "duplicate_capture_log", "check_field": "duplicate_paise"},
+        {"kind": "acquirer_rrn_proof", "check_field": "rrn_utr"}
+      ],
+      "provenance": "rbi_tat_section_2_and_gateway_refund_api"
+    },
+    "RCN_03_SETTLEMENT_FEE_TAX_NET": {
+      "title": "Lump-Sum Bank UTR Short by Contracted MDR + 18% GST",
+      "target_action": "POST_NET_SETTLEMENT_JOURNAL",
+      "rail_endpoint": "GET /v1/settlements/recon/combined -> LEDGER JOURNAL",
+      "rbi_tat_window_days": 2,
+      "max_settlement_lag_hours": 120,
+      "required_artifacts": [
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "fee_tax_schedule", "check_field": "net_expected_paise"},
+        {"kind": "bank_settlement_utr", "check_field": "bank_credited_paise"}
+      ],
+      "provenance": "gateway_settlement_recon_docs"
+    },
+    "RCN_04_PRIOR_REFUND_OFFSET": {
+      "title": "Bank Payout Netted Against Prior-Day Refund ARN",
+      "target_action": "POST_OFFSET_JOURNAL",
+      "rail_endpoint": "GET /v1/settlements/recon/combined -> OFFSET JOURNAL",
+      "rbi_tat_window_days": 3,
+      "max_settlement_lag_hours": 144,
+      "required_artifacts": [
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "prior_refund_arn", "check_field": "refund_offset_paise"},
+        {"kind": "bank_settlement_utr", "check_field": "bank_credited_paise"}
+      ],
+      "provenance": "gateway_settlement_recon_docs"
+    },
+    "RCN_05_TRUNCATED_NAR_MATCH": {
+      "title": "Bank Statement Truncated RRN Suffix Match",
+      "target_action": "CLEAR_RECEIPT",
+      "rail_endpoint": "BANK MT940/CSV -> ERP UPDATE PAID",
+      "rbi_tat_window_days": 5,
+      "max_settlement_lag_hours": 96,
+      "required_artifacts": [
+        {"kind": "erp_bill_record", "check_field": "bill_amount_paise"},
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "bank_settlement_utr", "check_field": "rrn_suffix6"}
+      ],
+      "provenance": "npci_upi_rrn_format"
+    },
+    "RCN_06_MDR_CONTRACT_BREACH": {
+      "title": "Bank Credit Short Beyond Contracted MDR + Tax Slab",
+      "target_action": "FILE_FEE_VARIANCE_CLAIM",
+      "rail_endpoint": "DISPUTE / FEE_RECOVERY_MEMO",
+      "rbi_tat_window_days": 7,
+      "max_settlement_lag_hours": 168,
+      "required_artifacts": [
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "fee_tax_schedule", "check_field": "contract_fee_bps"},
+        {"kind": "bank_settlement_utr", "check_field": "variance_paise"}
+      ],
+      "provenance": "merchant_agreement_schedule"
+    },
+    "RCN_07_ORPHAN_ISSUER_DEBIT": {
+      "title": "Payer Claims Debit UTR, Zero Capture at Gateway or Bank",
+      "target_action": "ISSUE_NON_RECEIPT_TAT_NOTICE",
+      "rail_endpoint": "NPCI U30/TAT T+5 AUTO-REVERSAL NOTICE",
+      "rbi_tat_window_days": 5,
+      "max_settlement_lag_hours": 120,
+      "required_artifacts": [
+        {"kind": "erp_bill_record", "check_field": "bill_amount_paise"},
+        {"kind": "gateway_lookup_null", "check_field": "queried_utr"},
+        {"kind": "bank_lookup_null", "check_field": "queried_utr"}
+      ],
+      "provenance": "rbi_tat_harmonisation_annex_1"
+    },
+    "RCN_08_LATE_REVERSAL_COLLISION": {
+      "title": "Captured Then Auto-Reversed at Acquirer Switch",
+      "target_action": "HOLD_CLEARANCE_AND_REVOKE",
+      "rail_endpoint": "ERP KEEP UNPAID + REVERSAL VOUCHER",
+      "rbi_tat_window_days": 5,
+      "max_settlement_lag_hours": 120,
+      "required_artifacts": [
+        {"kind": "erp_bill_record", "check_field": "bill_amount_paise"},
+        {"kind": "gateway_capture_log", "check_field": "captured_paise"},
+        {"kind": "switch_reversal_advise", "check_field": "reversal_rrn"}
+      ],
+      "provenance": "npci_upi_oc_115"
+    }
+  }
+}

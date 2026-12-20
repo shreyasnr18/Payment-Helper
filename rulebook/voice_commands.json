@@ -1,0 +1,90 @@
+{
+  "version": "1.0",
+  "description": "Canonical one-way voice command knowledge base for Voice RAG.",
+  "commands": [
+    {
+      "intent": "NAV_HOME",
+      "target": "/",
+      "action": "navigate",
+      "phrases": ["home", "open home", "go home", "dashboard", "main page"]
+    },
+    {
+      "intent": "NAV_CHECK",
+      "target": "/reconcile",
+      "action": "navigate",
+      "phrases": ["check", "open check", "daily check page", "go to check", "payments"]
+    },
+    {
+      "intent": "RUN_DAILY_CHECK",
+      "target": "/reconcile",
+      "action": "run_daily_check",
+      "phrases": ["run daily check", "start daily check", "run check", "check all payments", "reconcile now"]
+    },
+    {
+      "intent": "NAV_REVIEW",
+      "target": "/exceptions",
+      "action": "navigate",
+      "phrases": ["review", "open review", "needs review", "exceptions", "flagged payments"]
+    },
+    {
+      "intent": "NAV_LOOKUP",
+      "target": "/utr-help",
+      "action": "navigate",
+      "phrases": ["lookup", "open lookup", "search utr", "payment lookup", "find utr"]
+    },
+    {
+      "intent": "LOOKUP_UTR",
+      "target": "/utr-help",
+      "action": "lookup_utr",
+      "phrases": ["lookup utr", "check utr", "find payment", "search reference"]
+    },
+    {
+      "intent": "NAV_BANK",
+      "target": "/bank",
+      "action": "navigate",
+      "phrases": ["bank", "open bank", "bank escalation", "email bank", "nodal"]
+    },
+    {
+      "intent": "NAV_EXPORT",
+      "target": "/export",
+      "action": "navigate",
+      "phrases": ["export", "open export", "download", "print", "print report"]
+    },
+    {
+      "intent": "PRINT_A4",
+      "target": "/export",
+      "action": "print_a4",
+      "phrases": ["print a4", "take printout", "print now", "print sheet"]
+    },
+    {
+      "intent": "NAV_PROFILE",
+      "target": "/profile",
+      "action": "navigate",
+      "phrases": ["profile", "open profile", "settings", "enter details", "connect erp"]
+    },
+    {
+      "intent": "OPEN_CAMERA",
+      "target": "camera",
+      "action": "open_camera",
+      "phrases": ["open camera", "scan id", "scan card", "camera on", "id card"]
+    },
+    {
+      "intent": "CLOSE_MODAL",
+      "target": "modal",
+      "action": "close_modal",
+      "phrases": ["close", "cancel", "stop camera", "exit"]
+    },
+    {
+      "intent": "FILL_NAME",
+      "target": "manual_name",
+      "action": "fill_field",
+      "phrases": ["name is", "student name", "set name", "change name"]
+    },
+    {
+      "intent": "FILL_ID",
+      "target": "manual_id",
+      "action": "fill_field",
+      "phrases": ["id is", "usn is", "roll number", "student id", "set id"]
+    }
+  ]
+}

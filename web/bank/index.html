@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Bank Escalation</h1>
+        <p>Select the bank to auto-fill its official grievance email and notify them via AWS SNS.</p>
+      </div>
+      <button class="btn no-print" onclick="applyLetterheadPrint()">Print A4 Letter</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Payment &amp; Account Details</h2></div>
+        <div class="card-body">
+          <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+            <select id="b-bank" onchange="onBankSelect()" style="border:1px solid var(--line2);padding:9px 11px;background:#fff;">
+              <option value="SBI|nodal@sbi.co.in">State Bank of India (SBI)</option>
+              <option value="HDFC|grievance.redressal@hdfcbank.com">HDFC Bank</option>
+              <option value="ICICI|headcreditcard@icicibank.com">ICICI Bank</option>
+              <option value="Axis|nodal.officer@axisbank.com">Axis Bank</option>
+              <option value="Kotak|servicehead@kotak.com">Kotak Mahindra Bank</option>
+              <option value="PNB|care@pnb.co.in">Punjab National Bank (PNB)</option>
+              <option value="Canara|hosgrc@canarabank.com">Canara Bank</option>
+              <option value="BOB|grievance.ho@bankofbaroda.co.in">Bank of Baroda</option>
+            </select>
+            <input type="text" id="b-bank-email" placeholder="Official Bank Email">
+            <input type="text" id="b-uid" placeholder="Student / User ID">
+            <input type="text" id="b-phone" placeholder="Phone Number">
+            <input type="text" id="b-amt" placeholder="Amount (₹)">
+            <input type="text" id="b-utr" placeholder="12-Digit UTR / RRN">
+            <input type="text" id="b-branch" placeholder="Branch Name">
+            <input type="text" id="b-ifsc" placeholder="IFSC Code">
+            <input type="text" id="b-acc" placeholder="Account Number">
+            <input type="text" id="b-app" placeholder="UPI App (GPay / PhonePe / Paytm)">
+            <input type="text" id="b-loc" placeholder="City / Location">
+          </div>
+          <textarea id="b-issue" rows="3" placeholder="Describe the issue..."></textarea>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+            <button class="btn btn-dark" id="send-bank-btn" onclick="sendBankEmail()">Send Email to Bank</button>
+            <button class="btn btn-sage" onclick="recordBankReply('CREDITED')">Reply: Credited</button>
+            <button class="btn" onclick="recordBankReply('REFUNDED')">Reply: Refunded</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Live Preview</h2></div>
+        <div class="card-body">
+          <pre id="bank-preview" class="mono" style="white-space:pre-wrap;font-size:12px;background:var(--alt);padding:14px;border:1px solid var(--line);margin:0;"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/shared/app.js"></script>
+  <script src="/bank/bank.js"></script>
+</body>
+</html>

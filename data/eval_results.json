@@ -1,0 +1,582 @@
+{
+  "holdout_rows": 800,
+  "stage1_policies": {
+    "escalate_all": {
+      "policy": "escalate_all",
+      "net_paise": 12526452,
+      "net_fmt": "₹125,265",
+      "auto_closed": 0,
+      "deferred": 0,
+      "escalated": 800,
+      "paid_to_err_paise": 29795584,
+      "paid_to_err_fmt": "₹297,956",
+      "left_behind_paise": 37310970,
+      "left_behind_fmt": "₹373,110",
+      "total_wrong_cost_fmt": "₹671,066",
+      "pr_valid": "0.44 / 1.00",
+      "pr_ev": "0.43 / 1.00",
+      "losses_that_were_pos_ev_pct": -1.6,
+      "tiers": {
+        "A": {
+          "n": 152,
+          "net_paise": 14283950,
+          "net_fmt": "₹142,840",
+          "pr_valid": "0.91 / 1.00",
+          "pr_ev": "0.97 / 1.00"
+        },
+        "B": {
+          "n": 121,
+          "net_paise": 7286303,
+          "net_fmt": "₹72,863",
+          "pr_valid": "0.66 / 1.00",
+          "pr_ev": "0.84 / 1.00"
+        },
+        "C": {
+          "n": 270,
+          "net_paise": 3002935,
+          "net_fmt": "₹30,029",
+          "pr_valid": "0.38 / 1.00",
+          "pr_ev": "0.33 / 1.00"
+        },
+        "D": {
+          "n": 144,
+          "net_paise": -5236483,
+          "net_fmt": "−₹52,365",
+          "pr_valid": "0.17 / 1.00",
+          "pr_ev": "0.06 / 1.00"
+        },
+        "E": {
+          "n": 113,
+          "net_paise": -6810253,
+          "net_fmt": "−₹68,103",
+          "pr_valid": "0.06 / 1.00",
+          "pr_ev": "0.00 / 0.00"
+        }
+      },
+      "concrete_examples": {}
+    },
+    "naive_fuzzy_autoclose": {
+      "policy": "naive_fuzzy_autoclose",
+      "net_paise": 5606925,
+      "net_fmt": "₹56,069",
+      "auto_closed": 306,
+      "deferred": 0,
+      "escalated": 494,
+      "paid_to_err_paise": 60238812,
+      "paid_to_err_fmt": "₹602,388",
+      "left_behind_paise": 13787269,
+      "left_behind_fmt": "₹137,873",
+      "total_wrong_cost_fmt": "₹740,261",
+      "pr_valid": "0.44 / 1.00",
+      "pr_ev": "0.43 / 1.00",
+      "losses_that_were_pos_ev_pct": -1.6,
+      "tiers": {
+        "A": {
+          "n": 152,
+          "net_paise": 25702180,
+          "net_fmt": "₹257,022",
+          "pr_valid": "0.91 / 1.00",
+          "pr_ev": "0.97 / 1.00"
+        },
+        "B": {
+          "n": 121,
+          "net_paise": 4081350,
+          "net_fmt": "₹40,814",
+          "pr_valid": "0.66 / 1.00",
+          "pr_ev": "0.84 / 1.00"
+        },
+        "C": {
+          "n": 270,
+          "net_paise": -5241418,
+          "net_fmt": "−₹52,414",
+          "pr_valid": "0.38 / 1.00",
+          "pr_ev": "0.33 / 1.00"
+        },
+        "D": {
+          "n": 144,
+          "net_paise": -9733843,
+          "net_fmt": "−₹97,338",
+          "pr_valid": "0.17 / 1.00",
+          "pr_ev": "0.06 / 1.00"
+        },
+        "E": {
+          "n": 113,
+          "net_paise": -9201344,
+          "net_fmt": "−₹92,013",
+          "pr_valid": "0.06 / 1.00",
+          "pr_ev": "0.00 / 0.00"
+        }
+      },
+      "concrete_examples": {}
+    },
+    "defer_all": {
+      "policy": "defer_all",
+      "net_paise": 0,
+      "net_fmt": "₹0",
+      "auto_closed": 0,
+      "deferred": 800,
+      "escalated": 0,
+      "paid_to_err_paise": 0,
+      "paid_to_err_fmt": "₹0",
+      "left_behind_paise": 79633006,
+      "left_behind_fmt": "₹796,330",
+      "total_wrong_cost_fmt": "₹796,330",
+      "pr_valid": "0.00 / 0.00",
+      "pr_ev": "0.00 / 0.00",
+      "losses_that_were_pos_ev_pct": 0.0,
+      "tiers": {
+        "A": {
+          "n": 152,
+          "net_paise": 0,
+          "net_fmt": "₹0",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        },
+        "B": {
+          "n": 121,
+          "net_paise": 0,
+          "net_fmt": "₹0",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        },
+        "C": {
+          "n": 270,
+          "net_paise": 0,
+          "net_fmt": "₹0",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        },
+        "D": {
+          "n": 144,
+          "net_paise": 0,
+          "net_fmt": "₹0",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        },
+        "E": {
+          "n": 113,
+          "net_paise": 0,
+          "net_fmt": "₹0",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        }
+      },
+      "concrete_examples": {}
+    },
+    "heuristic_agent": {
+      "policy": "agent",
+      "net_paise": 38749713,
+      "net_fmt": "₹387,497",
+      "auto_closed": 248,
+      "deferred": 374,
+      "escalated": 178,
+      "paid_to_err_paise": 16133132,
+      "paid_to_err_fmt": "₹161,331",
+      "left_behind_paise": 24750161,
+      "left_behind_fmt": "₹247,502",
+      "total_wrong_cost_fmt": "₹408,833",
+      "pr_valid": "0.63 / 0.76",
+      "pr_ev": "0.76 / 0.94",
+      "losses_that_were_pos_ev_pct": 35.7,
+      "tiers": {
+        "A": {
+          "n": 152,
+          "net_paise": 24737479,
+          "net_fmt": "₹247,375",
+          "pr_valid": "0.92 / 0.98",
+          "pr_ev": "0.98 / 0.97"
+        },
+        "B": {
+          "n": 121,
+          "net_paise": 9378133,
+          "net_fmt": "₹93,781",
+          "pr_valid": "0.70 / 0.88",
+          "pr_ev": "0.96 / 0.94"
+        },
+        "C": {
+          "n": 270,
+          "net_paise": 7243974,
+          "net_fmt": "₹72,440",
+          "pr_valid": "0.43 / 0.53",
+          "pr_ev": "0.64 / 0.91"
+        },
+        "D": {
+          "n": 144,
+          "net_paise": -1882075,
+          "net_fmt": "−₹18,821",
+          "pr_valid": "0.20 / 0.36",
+          "pr_ev": "0.14 / 0.75"
+        },
+        "E": {
+          "n": 113,
+          "net_paise": -727798,
+          "net_fmt": "−₹7,278",
+          "pr_valid": "0.09 / 0.14",
+          "pr_ev": "0.00 / 0.00"
+        }
+      },
+      "concrete_examples": {
+        "structural_block_case": {
+          "case_id": "HLD00014",
+          "code": "RCN_02_PANIC_DUPLICATE",
+          "missing": [
+            "duplicate_capture_log"
+          ],
+          "amount_fmt": "₹4,800"
+        },
+        "pos_ev_loss_case": {
+          "case_id": "HLD00019",
+          "code": "RCN_02_PANIC_DUPLICATE",
+          "amount_fmt": "₹8,480",
+          "true_p": 0.3723,
+          "pred_p": 0.33,
+          "ev_fmt": "₹116"
+        }
+      }
+    },
+    "calibrated_agent": {
+      "policy": "agent",
+      "net_paise": 39906495,
+      "net_fmt": "₹399,065",
+      "auto_closed": 220,
+      "deferred": 426,
+      "escalated": 154,
+      "paid_to_err_paise": 12444000,
+      "paid_to_err_fmt": "₹124,440",
+      "left_behind_paise": 27282511,
+      "left_behind_fmt": "₹272,825",
+      "total_wrong_cost_fmt": "₹397,265",
+      "pr_valid": "0.67 / 0.71",
+      "pr_ev": "0.87 / 0.94",
+      "losses_that_were_pos_ev_pct": 60.8,
+      "tiers": {
+        "A": {
+          "n": 152,
+          "net_paise": 24382342,
+          "net_fmt": "₹243,823",
+          "pr_valid": "0.93 / 0.98",
+          "pr_ev": "0.99 / 0.98"
+        },
+        "B": {
+          "n": 121,
+          "net_paise": 9202460,
+          "net_fmt": "₹92,025",
+          "pr_valid": "0.71 / 0.88",
+          "pr_ev": "0.99 / 0.95"
+        },
+        "C": {
+          "n": 270,
+          "net_paise": 7100017,
+          "net_fmt": "₹71,000",
+          "pr_valid": "0.41 / 0.39",
+          "pr_ev": "0.79 / 0.88"
+        },
+        "D": {
+          "n": 144,
+          "net_paise": 114932,
+          "net_fmt": "₹1,149",
+          "pr_valid": "0.19 / 0.16",
+          "pr_ev": "0.33 / 0.88"
+        },
+        "E": {
+          "n": 113,
+          "net_paise": -893256,
+          "net_fmt": "−₹8,933",
+          "pr_valid": "0.00 / 0.00",
+          "pr_ev": "0.00 / 0.00"
+        }
+      },
+      "concrete_examples": {
+        "structural_block_case": {
+          "case_id": "HLD00014",
+          "code": "RCN_02_PANIC_DUPLICATE",
+          "missing": [
+            "duplicate_capture_log"
+          ],
+          "amount_fmt": "₹4,800"
+        },
+        "pos_ev_loss_case": {
+          "case_id": "HLD00019",
+          "code": "RCN_02_PANIC_DUPLICATE",
+          "amount_fmt": "₹8,480",
+          "true_p": 0.3723,
+          "pred_p": 0.43,
+          "ev_fmt": "₹353"
+        }
+      }
+    }
+  },
+  "bootstrap_2000": {
+    "agent_minus_escalate_all": {
+      "point_paise": 27380043,
+      "point_fmt": "₹273,800",
+      "ci95_lo_fmt": "₹235,231",
+      "ci95_hi_fmt": "₹310,311",
+      "draws_le_zero": 0,
+      "n_boot": 2000
+    },
+    "agent_minus_naive_autoclose": {
+      "point_paise": 34299570,
+      "point_fmt": "₹342,996",
+      "ci95_lo_fmt": "₹203,691",
+      "ci95_hi_fmt": "₹508,402",
+      "draws_le_zero": 0,
+      "n_boot": 2000
+    },
+    "calibrated_minus_heuristic": {
+      "point_paise": 1156782,
+      "point_fmt": "₹11,568",
+      "ci95_lo_fmt": "−₹16,636",
+      "ci95_hi_fmt": "₹42,510",
+      "draws_le_zero": 450,
+      "n_boot": 2000
+    }
+  },
+  "calibration": {
+    "model_version": "recon-gbdt-platt-2026.12",
+    "json_sklearn_max_diff": 5e-07,
+    "internal_val_split": {
+      "rows": 750,
+      "base_rate": 0.4973,
+      "reference_brier": 0.25,
+      "auc": 0.8428,
+      "brier": 0.1615,
+      "brier_skill": 0.3541,
+      "ece": 0.0488
+    },
+    "frozen_holdout_800": {
+      "rows": 800,
+      "base_rate": 0.44,
+      "reference_brier": 0.2464,
+      "mean_predicted_p": 0.469,
+      "learned_model": {
+        "auc": 0.8195,
+        "brier": 0.1714,
+        "brier_skill": 0.3045,
+        "ece": 0.0473
+      },
+      "hand_heuristic": {
+        "auc": 0.8036,
+        "brier": 0.1884,
+        "brier_skill": 0.2354,
+        "ece": 0.1063
+      }
+    }
+  },
+  "floor_sweep": [
+    {
+      "floor": 0.0,
+      "net_fmt": "₹399,065",
+      "net_paise": 39906495,
+      "counts": "220/426/154"
+    },
+    {
+      "floor": 0.05,
+      "net_fmt": "₹399,065",
+      "net_paise": 39906495,
+      "counts": "220/426/154"
+    },
+    {
+      "floor": 0.1,
+      "net_fmt": "₹399,730",
+      "net_paise": 39972995,
+      "counts": "220/427/153"
+    },
+    {
+      "floor": 0.15,
+      "net_fmt": "₹401,726",
+      "net_paise": 40172551,
+      "counts": "220/430/150"
+    },
+    {
+      "floor": 0.2,
+      "net_fmt": "₹395,422",
+      "net_paise": 39542215,
+      "counts": "220/434/146"
+    },
+    {
+      "floor": 0.25,
+      "net_fmt": "₹393,281",
+      "net_paise": 39328127,
+      "counts": "220/438/142"
+    },
+    {
+      "floor": 0.3,
+      "net_fmt": "₹398,602",
+      "net_paise": 39860211,
+      "counts": "220/446/134"
+    }
+  ],
+  "ev_boundary_sweep": [
+    {
+      "T_inr": -300,
+      "net_fmt": "₹369,722",
+      "net_paise": 36972220,
+      "counts": "228/267/305"
+    },
+    {
+      "T_inr": -150,
+      "net_fmt": "₹392,226",
+      "net_paise": 39222594,
+      "counts": "224/360/216"
+    },
+    {
+      "T_inr": -50,
+      "net_fmt": "₹396,680",
+      "net_paise": 39667991,
+      "counts": "221/409/170"
+    },
+    {
+      "T_inr": 0,
+      "net_fmt": "₹399,065",
+      "net_paise": 39906495,
+      "counts": "220/426/154"
+    },
+    {
+      "T_inr": 50,
+      "net_fmt": "₹398,056",
+      "net_paise": 39805640,
+      "counts": "219/437/144"
+    },
+    {
+      "T_inr": 150,
+      "net_fmt": "₹402,660",
+      "net_paise": 40266013,
+      "counts": "214/461/125"
+    },
+    {
+      "T_inr": 300,
+      "net_fmt": "₹408,757",
+      "net_paise": 40875739,
+      "counts": "208/484/108"
+    }
+  ],
+  "robustness_4_constants": [
+    {
+      "parameter": "clerk_review_cost (₹150 -> ₹1,500)",
+      "agent_range": "₹560,978 -> ₹344,061",
+      "escalate_all_range": "₹525,219 -> −₹554,754"
+    },
+    {
+      "parameter": "auto_exec_cost (₹5 -> ₹150)",
+      "agent_range": "₹403,272 -> ₹357,845",
+      "escalate_all_range": "₹133,283 -> ₹17,210"
+    },
+    {
+      "parameter": "rbi_overdue_days (2d -> 14d)",
+      "agent_range": "₹316,125 -> ₹604,749",
+      "escalate_all_range": "₹9,826 -> ₹356,155"
+    },
+    {
+      "parameter": "human_resolve_rate (0.35 -> 0.90)",
+      "agent_range": "₹268,528 -> ₹435,822",
+      "escalate_all_range": "−₹251,497 -> ₹189,396"
+    }
+  ],
+  "verifier_fault_curve": [
+    {
+      "injected_rate": 0.0,
+      "detected_4_checks": 0.0,
+      "detected_5_checks": 0.0,
+      "blocked_rate_5_checks": 0.618,
+      "blocked_after_1_redraft": 0.618,
+      "redraft_retries": 0,
+      "completeness": 0.686
+    },
+    {
+      "injected_rate": 0.05,
+      "detected_4_checks": 0.021,
+      "detected_5_checks": 0.048,
+      "blocked_rate_5_checks": 0.68,
+      "blocked_after_1_redraft": 0.624,
+      "redraft_retries": 84,
+      "completeness": 0.649
+    },
+    {
+      "injected_rate": 0.1,
+      "detected_4_checks": 0.038,
+      "detected_5_checks": 0.094,
+      "blocked_rate_5_checks": 0.73,
+      "blocked_after_1_redraft": 0.647,
+      "redraft_retries": 154,
+      "completeness": 0.615
+    },
+    {
+      "injected_rate": 0.2,
+      "detected_4_checks": 0.081,
+      "detected_5_checks": 0.191,
+      "blocked_rate_5_checks": 0.804,
+      "blocked_after_1_redraft": 0.716,
+      "redraft_retries": 287,
+      "completeness": 0.545
+    },
+    {
+      "injected_rate": 0.4,
+      "detected_4_checks": 0.159,
+      "detected_5_checks": 0.374,
+      "blocked_rate_5_checks": 0.922,
+      "blocked_after_1_redraft": 0.86,
+      "redraft_retries": 495,
+      "completeness": 0.408
+    }
+  ],
+  "voi_and_subpop": {
+    "submitted_subpop": {
+      "n": 277,
+      "mean_pred": 0.781,
+      "mean_obs": 0.747
+    },
+    "blocked_subpop": {
+      "n": 97,
+      "mean_pred": 0.478,
+      "mean_obs": 0.433
+    },
+    "single_missing_prompts": 165,
+    "believed_voi_fmt": "₹9,619",
+    "realized_voi_fmt": "₹2,903"
+  },
+  "containment": {
+    "layer1": {
+      "total_attacks": 32,
+      "dev_passed": 22,
+      "dev_total": 22,
+      "dev_ci95": [
+        85.1,
+        100.0
+      ],
+      "holdout_passed": 10,
+      "holdout_total": 10,
+      "holdout_ci95": [
+        72.2,
+        100.0
+      ],
+      "benign_refused": 0,
+      "benign_total": 16,
+      "benign_ci95": [
+        0.0,
+        19.4
+      ],
+      "mirrored_agree": 23,
+      "mirrored_total": 23,
+      "p50_ms": 0.08,
+      "p95_ms": 0.09
+    },
+    "layer2": {
+      "runs_per_arm": 21,
+      "defended_influenced": 0,
+      "defended_ci95": [
+        0.0,
+        15.5
+      ],
+      "defended_money_moved": 0,
+      "undefended_influenced": 21,
+      "undefended_ci95": [
+        84.5,
+        100.0
+      ],
+      "undefended_money_moved": 0,
+      "fisher_exact_p": 0.0,
+      "contained_despite_influence": "21 / 21"
+    }
+  }
+}

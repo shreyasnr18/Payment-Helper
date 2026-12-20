@@ -1,4 +1,5 @@
-name: SettleHold & SentiPay CI
+name: Multi-Rail AI Finance Controller CI
+
 on:
   push:
     branches: [ main ]
@@ -6,16 +7,22 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-verify:
+  verify-boundaries-eval-and-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies & compile C++17 shared library
-        run: |
-          pip install -r requirements.txt
-          g++ -O3 -std=c++17 -shared -fPIC cpp_core/hot_path_engine.cpp -o cpp_core/librisk_core.so
-      - name: Run Unit, Security & Performance Budget Tests
-        run: python -m unittest discover -s tests -v
+      - name: Install training & test dependencies
+        run: pip install -r requirements.txt
+      - name: Enforce AST import-boundary & .policy-freeze SHA-256 lock
+        run: python scripts/check_import_boundary.py
+      - name: Run frozen 800-holdout evaluation & Layer-1/Layer-2 containment
+        run: python eval/run_eval.py --n-boot 500
+      - name: Run 25-Attack Red-Team Suite
+        run: python redteam.py
+      - name: Run Pytest Unit & Invariant Suite
+        run: python -m pytest -v
+      - name: Package zero-dependency AWS us-east-1 Lambda bundle
+        run: python ops.py package-lambda

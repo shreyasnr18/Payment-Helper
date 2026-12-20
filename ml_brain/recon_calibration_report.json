@@ -1,0 +1,31 @@
+{
+  "model_version": "recon-gbdt-platt-2026.12",
+  "json_sklearn_max_diff": 5e-07,
+  "internal_val_split": {
+    "rows": 750,
+    "base_rate": 0.4973,
+    "reference_brier": 0.25,
+    "auc": 0.8428,
+    "brier": 0.1615,
+    "brier_skill": 0.3541,
+    "ece": 0.0488
+  },
+  "frozen_holdout_800": {
+    "rows": 800,
+    "base_rate": 0.44,
+    "reference_brier": 0.2464,
+    "mean_predicted_p": 0.469,
+    "learned_model": {
+      "auc": 0.8195,
+      "brier": 0.1714,
+      "brier_skill": 0.3045,
+      "ece": 0.0473
+    },
+    "hand_heuristic": {
+      "auc": 0.8036,
+      "brier": 0.1884,
+      "brier_skill": 0.2354,
+      "ece": 0.1063
+    }
+  }
+}

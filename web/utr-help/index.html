@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. Payment Lookup — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Payment Lookup</h1>
+        <p>Check any student's Case ID or 12-digit UPI UTR against verified ledger records.</p>
+      </div>
+    </div>
+
+    <section class="card" style="max-width:720px;">
+      <div class="card-head"><h2 class="card-title">Check a Student / Payer Payment (UTR)</h2></div>
+      <div class="card-body">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="utr-q" placeholder="Enter Case ID or 12-digit UTR">
+          <button class="btn btn-dark" onclick="checkUtr()">Check</button>
+        </div>
+        <div id="utr-out" style="margin-top:14px;"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/shared/app.js"></script>
+  <script src="/utr-help/utr-help.js"></script>
+</body>
+</html>

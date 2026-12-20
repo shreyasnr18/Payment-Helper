@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Payment Helper Position</title>
+  <style>
+    body { width: 250px; margin: 0; padding: 14px; font-family: Inter, Arial, sans-serif; font-size: 13px; color: #111318; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    button { border: 1px solid #cfd5df; background: #fff; padding: 8px; cursor: pointer; font-weight: 600; }
+    button.active { background: #111318; color: #fff; border-color: #111318; }
+    input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cfd5df; font-size: 11px; margin-top: 4px; }
+    .muted { color: #6b7280; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h3>Launcher Position</h3>
+  <div class="grid">
+    <button data-pos="left">Left Icon</button>
+    <button data-pos="right">Right Icon</button>
+    <button data-pos="top">Top Bar</button>
+    <button data-pos="bottom">Bottom Bar</button>
+  </div>
+  <label class="muted">AWS Lambda URL
+    <input id="ph-url" type="text" placeholder="https://...lambda-url...">
+  </label>
+  <script src="popup.js"></script>
+</body>
+</html>

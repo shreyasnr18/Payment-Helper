@@ -1,0 +1,19 @@
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.sum-box {
+  border: 1px solid var(--line);
+  padding: 16px;
+  background: var(--alt);
+}
+.sum-box b {
+  font-family: var(--mono);
+  font-size: 22px;
+  display: block;
+  margin-bottom: 4px;
+}
+@media (max-width: 800px) {
+  .summary-grid { grid-template-columns: 1fr; }
+}

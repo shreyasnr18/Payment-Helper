@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment Helper — Automated Payment Reconciliation</title>
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/home/home.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+
+  <main class="wrap">
+    <!-- 1. TITLE, TAGLINE, WELCOME SENTENCE -->
+    <section class="hero-box reveal is-visible">
+      <div class="proj-title">Payment Helper</div>
+      <h1>Every stuck payment verified. Every rupee accounted for.</h1>
+      <p class="lead">
+        Welcome to a calmer way to run fee and payment reconciliation — connect your gateway, let autonomous agents handle ID scans and voice commands, and resolve missing bank credits in seconds.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-dark btn-lg" href="/reconcile">Open Check &rarr;</a>
+        <button class="btn btn-lg btn-tour" onclick="startQuickTour()">Start Quick Tour &rarr;</button>
+        <a class="btn btn-lg" href="/profile">Setup Profile</a>
+      </div>
+    </section>
+
+    <!-- 2. 3D MOVING CONNECTORS STRIP -->
+    <section class="section-block reveal">
+      <div class="sec-label">LIVE ECOSYSTEM &amp; CONNECTORS</div>
+      <div class="marquee-box">
+        <div class="marquee-track" id="connector-track"></div>
+      </div>
+    </section>
+
+    <!-- 3. SEQUENTIAL ANIMATED SYSTEM DESIGN DATA FLOW (LABELS & CONNECTORS ONLY) -->
+    <section class="section-block" id="flow-section">
+      <div class="sec-label">SYSTEM DESIGN FLOW</div>
+      <div class="flow-chain" id="flow-chain">
+        <div class="flow-node" data-step="0">
+          <div class="fn-idx">01</div>
+          <b>Client &amp; MV3 Extension</b>
+          <span>Web UI · ERP Overlay</span>
+        </div>
+        <div class="flow-arrow" data-step="1"><i></i><b>&rsaquo;</b></div>
+        <div class="flow-node accent" data-step="2">
+          <div class="fn-idx">02</div>
+          <b>Autonomous Agents</b>
+          <span>Camera Vision · Voice IAM</span>
+        </div>
+        <div class="flow-arrow" data-step="3"><i></i><b>&rsaquo;</b></div>
+        <div class="flow-node" data-step="4">
+          <div class="fn-idx">03</div>
+          <b>AWS Lambda Core</b>
+          <span>GBDT · 5-Check Verifier</span>
+        </div>
+        <div class="flow-arrow" data-step="5"><i></i><b>&rsaquo;</b></div>
+        <div class="flow-node" data-step="6">
+          <div class="fn-idx">04</div>
+          <b>Payment Rails</b>
+          <span>Razorpay · Stripe · PayPal</span>
+        </div>
+        <div class="flow-arrow" data-step="7"><i></i><b>&rsaquo;</b></div>
+        <div class="flow-node sage" data-step="8">
+          <div class="fn-idx">05</div>
+          <b>Ledger &amp; Escalation</b>
+          <span>S3 · SNS · Bank Mail</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TAB-BY-TAB WIRED SYSTEM WALKTHROUGH (PREVIEW LEFT, EXPLANATION RIGHT) -->
+    <section class="section-block">
+      <div class="sec-label">HOW EACH TAB WORKS</div>
+      <div class="wired-list">
+        <!-- CHECK -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/reconcile">
+              <div class="ms-bar"><b>Check</b><span class="ms-pill dark">Run Daily Check</span></div>
+              <div class="ms-kpis"><div><i></i>₹85,000</div><div><i></i>0</div><div><i></i>13/s</div></div>
+              <div class="ms-table">
+                <div><span class="mono">UEFxv...</span><span class="ms-tag blue">RAZORPAY</span><span class="ms-tag green">Done</span></div>
+                <div><span class="mono">UEMAQ...</span><span class="ms-tag blue">RAZORPAY</span><span class="ms-tag amber">Pending</span></div>
+              </div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 01 · CHECK</div>
+            <h3>Live Queue &amp; Daily Check</h3>
+            <p>Pulls real Razorpay Test Mode payments with exact date and time columns. Run single or batch checks to verify captured payments against the gateway and ledger.</p>
+          </div>
+        </div>
+        <div class="wire-down reveal"></div>
+
+        <!-- REVIEW -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/exceptions">
+              <div class="ms-bar"><b>Review</b><span class="ms-tag red">Not Reached</span></div>
+              <div class="ms-card">
+                <div><b class="mono">UEMAQywGDLSQNy</b> · ₹1,03,500</div>
+                <span class="ms-pill dark">Forward &rarr;</span>
+              </div>
+              <div class="ms-card ok">
+                <div><b class="mono">UEFxvbjmSfM6mC</b> · ₹85,000</div>
+                <span class="ms-tag green">Reached Bank</span>
+              </div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 02 · REVIEW</div>
+            <h3>Bank Receipt Status &amp; Forward</h3>
+            <p>Shows clearly whether each payment reached the college bank account or not. Any unreceived payment has a <b>Forward &rarr;</b> button that sends it straight to the Bank tab.</p>
+          </div>
+        </div>
+        <div class="wire-down reveal"></div>
+
+        <!-- LOOKUP -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/utr-help">
+              <div class="ms-bar"><b>Lookup</b><span class="ms-tag blue">UTR</span></div>
+              <div class="ms-input"><span>421900112201</span><span class="ms-pill dark">Check</span></div>
+              <div class="ms-card ok"><div>Verified against ledger · RBI T+5 rule</div></div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 03 · LOOKUP</div>
+            <h3>Instant UTR Verification</h3>
+            <p>Lets accounts staff or students search any Payment ID or 12-digit UPI UTR directly against verified ledger records without digging through spreadsheets.</p>
+          </div>
+        </div>
+        <div class="wire-down reveal"></div>
+
+        <!-- BANK -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/bank">
+              <div class="ms-bar"><b>Bank</b><span class="ms-tag green">AWS SNS</span></div>
+              <div class="ms-grid">
+                <div>SBI · nodal@sbi.co.in</div>
+                <div>₹1,03,500.00</div>
+                <div>UEMAQywGDLSQNy</div>
+                <div>RBI T+5 Trace</div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="ms-pill dark">Send Email to Bank</span></div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 04 · BANK</div>
+            <h3>Auto-Filled Bank Escalation</h3>
+            <p>When forwarded from Review, every payment field and issue description types itself out automatically. Pick the bank and click Send to dispatch via AWS SNS.</p>
+          </div>
+        </div>
+        <div class="wire-down reveal"></div>
+
+        <!-- EXPORT -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/export">
+              <div class="ms-bar"><b>Export</b><span class="ms-tag blue">Live Metrics</span></div>
+              <div class="ms-grid">
+                <div>Excel (.csv)</div>
+                <div>Word (.doc)</div>
+                <div>MySQL (.sql)</div>
+                <div>Power BI (.json)</div>
+              </div>
+              <div class="ms-kpis" style="margin-top:6px;"><div>AUC 0.82</div><div>AWS 2xx</div><div>Live ms</div></div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 05 · EXPORT</div>
+            <h3>Reports, A4 Print &amp; Live Telemetry</h3>
+            <p>Customize your college A4 header and footer, export to Excel, Word, MySQL, or Power BI, and inspect real session accuracy and latency metrics for every component.</p>
+          </div>
+        </div>
+        <div class="wire-down reveal"></div>
+
+        <!-- PROFILE & AGENTS -->
+        <div class="wired-row reveal">
+          <div class="shot-col">
+            <a class="mini-shot" href="/profile">
+              <div class="ms-bar"><b>Profile &amp; Agents</b><span class="ms-pill dark">Connect ERP</span></div>
+              <div class="ms-grid">
+                <div>Autonomous Camera (5s + 5s)</div>
+                <div>Voice Lock + Script</div>
+                <div>MV3 Extension (.zip)</div>
+                <div>Ephemeral 0-Byte Wipe</div>
+              </div>
+            </a>
+          </div>
+          <div class="exp-col">
+            <div class="exp-idx">TAB 06 · PROFILE</div>
+            <h3>Setup, Camera Agent, Voice IAM &amp; Extension</h3>
+            <p>Configure college details, enroll your voiceprint with an accountability password, scan ID + payment screenshots hands-free (zero retention), or install the Chrome ERP extension.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. UPDATED TUTORIAL & QUICK TOUR -->
+    <section class="section-block reveal">
+      <div class="sec-label">QUICK TUTORIAL</div>
+      <div class="tut-banner">
+        <div>
+          <h2 style="margin:0 0 6px;">Ready to see every workflow live?</h2>
+          <p class="muted" style="margin:0;">Start the guided rectangular spotlight tour directly from the <b>Check</b> tab — it walks you through Check, Review, Lookup, Bank, Export, and Profile.</p>
+        </div>
+        <button class="btn btn-dark btn-lg" onclick="startQuickTour()">Start Quick Tour &rarr;</button>
+      </div>
+      <div class="grid-3" style="gap:12px;margin-top:14px;">
+        <div class="tut-row"><b>1. Camera Agent</b><span>Click the green camera icon on the right. Hold ID (5s), then payment slip (5s) — it snaps, wipes, routes, and types everything live.</span></div>
+        <div class="tut-row"><b>2. Voice Lock (One-Way)</b><span>Enroll your profile &amp; read Name, College, Role, ID aloud. Then use the blue mic icon to jump tabs hands-free with speaker verification.</span></div>
+        <div class="tut-row"><b>3. ERP Chrome Extension</b><span>Click <b>Connect ERP</b> in Profile to download the Manifest V3 overlay with 4 dock positions: Left, Right, Top, or Bottom.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/shared/app.js"></script>
+  <script src="/home/home.js"></script>
+</body>
+</html>

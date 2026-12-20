@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Profile &amp; Setup</h1>
+        <p>Manage college details, enter real payments, or optionally connect your College ERP.</p>
+      </div>
+      <a class="btn btn-dark" href="/extension">Connect ERP</a>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">College Details</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;">
+          <input type="text" id="p-name" placeholder="College Name">
+          <input type="text" id="p-code" placeholder="Institution Code">
+          <input type="text" id="p-email" placeholder="Official Accounts Email">
+          <input type="text" id="p-phone" placeholder="Office Phone Number">
+          <input type="text" id="p-addr" placeholder="City / Address">
+          <button class="btn btn-dark" onclick="saveProfile()">Save Profile</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Enter Details</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;">
+          <div class="grid-2" style="gap:10px;">
+            <input type="text" id="in-id" placeholder="Bill / Case ID">
+            <input type="text" id="in-student" placeholder="Student ID / Roll No">
+            <input type="text" id="in-amt" placeholder="Amount (₹)">
+            <input type="text" id="in-utr" placeholder="12-digit UPI UTR">
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <select id="in-rail" style="border:1px solid var(--line2);padding:9px 11px;background:#fff;">
+              <option value="RAZORPAY">Razorpay</option>
+              <option value="STRIPE">Stripe</option>
+              <option value="PAYPAL">PayPal</option>
+              <option value="BANK_DIRECT">Direct Bank</option>
+            </select>
+            <select id="in-code" style="border:1px solid var(--line2);padding:9px 11px;background:#fff;">
+              <option value="RCN_01_DROPPED_WEBHOOK">Paid, portal timed out</option>
+              <option value="RCN_02_PANIC_DUPLICATE">Paid twice by mistake</option>
+              <option value="RCN_03_SETTLEMENT_FEE_TAX_NET">Short by fee &amp; GST</option>
+              <option value="RCN_07_ORPHAN_ISSUER_DEBIT">No gateway record</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-dark" onclick="addCollegeRow()">+ Add Payment</button>
+            <label class="btn" style="cursor:pointer;">Upload CSV<input type="file" accept=".csv" class="hidden" onchange="uploadCsv(this)"></label>
+            <button class="btn btn-coral btn-sm" onclick="clearDefaults()">Clear Default Data</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2" style="margin-top:18px;">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Voice Lock &amp; Accountability Profile</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;">
+          <div class="muted" style="font-size:13px;">Register the authorized officer's identity, password, and live voiceprint. Only this verified voice can execute one-way commands.</div>
+          <div class="grid-2" style="gap:8px;">
+            <input type="text" id="vp-name" placeholder="Authorized Officer Name" oninput="updateVoiceScript()">
+            <input type="text" id="vp-id" placeholder="Staff / Officer ID" oninput="updateVoiceScript()">
+            <input type="text" id="vp-phone" placeholder="Contact Number">
+            <input type="text" id="vp-email" placeholder="Official College Email ID">
+          </div>
+          <input type="password" id="vp-pass" placeholder="Set Accountability Password" style="width:100%;border:1px solid var(--line2);padding:9px 11px;font-family:var(--sans);font-size:13.5px;">
+
+          <div style="background:var(--alt);border:1px solid var(--line2);padding:10px 12px;font-size:13px;">
+            <div id="vp-script" style="color:var(--ink);font-weight:500;">Please speak these following out loud: Name, College Name, Role, ID</div>
+          </div>
+
+          <div style="height:5px;background:var(--line);overflow:hidden;">
+            <div id="vp-prog" style="height:100%;width:0%;background:var(--blue);transition:width 80ms linear;"></div>
+          </div>
+          <div id="voice-status" class="mono" style="font-size:12px;">Not enrolled yet.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="vp-enroll-btn" class="btn btn-dark" onclick="enrollVoice()">Record &amp; Enroll Voice (5s)</button>
+            <button class="btn btn-sm" onclick="clearVoice()">Reset Voice</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">ID Card Sample (Camera Scan)</h2></div>
+        <div class="card-body" style="display:grid;gap:10px;">
+          <div class="muted" style="font-size:13px;">Upload 1 sample photo of your college ID card so the camera scanner knows where the ID number, name, year, and photo sit.</div>
+          <div id="id-tpl-status" class="mono" style="font-size:12px;">No sample uploaded yet.</div>
+          <img id="id-tpl-preview" class="hidden" alt="ID card sample" style="max-height:130px;border:1px solid var(--line);object-fit:contain;background:var(--alt);">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label class="btn btn-dark" style="cursor:pointer;">Upload Sample ID<input type="file" accept="image/*" class="hidden" onchange="uploadIdTemplate(this)"></label>
+            <button class="btn btn-sm" onclick="clearIdTemplate()">Remove</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="erp-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">Connect College ERP (Optional)</h3>
+        <button class="btn btn-sm" onclick="closeErpModal()">&times;</button>
+      </div>
+      <div style="display:grid;gap:10px;">
+        <input type="text" id="m-erp-url" placeholder="ERP Web Address (e.g. https://erp.mycollege.edu)">
+        <input type="text" id="m-erp-ip" placeholder="Server IP Address (optional)">
+        <input type="text" id="m-erp-key" placeholder="Sync Token / Key (optional)">
+        <button class="btn btn-dark" onclick="saveErpConnection()">Save &amp; Sync ERP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/shared/app.js"></script>
+  <script src="/profile/colleges.js"></script>
+  <script src="/profile/profile.js"></script>
+</body>
+</html>

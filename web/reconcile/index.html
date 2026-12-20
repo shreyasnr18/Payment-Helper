@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar" id="shared-topbar"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Daily Check</h1>
+        <p>Verify stuck or mismatched payments across Razorpay, Stripe, PayPal, and Bank feeds.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-dark" id="run-btn" onclick="runDailyCheck()">Run Daily Check</button>
+        <button class="btn btn-coral btn-sm" onclick="clearDefaultData()">Clear Default Data</button>
+      </div>
+    </div>
+
+    <section class="kpi-row">
+      <div class="kpi"><div class="kpi-lbl">Cleared Cash</div><div class="kpi-val" id="k-cleared">₹0.00</div></div>
+      <div class="kpi"><div class="kpi-lbl">Duplicate Refunds</div><div class="kpi-val" id="k-refunded">₹0.00</div></div>
+      <div class="kpi"><div class="kpi-lbl">Needs Review</div><div class="kpi-val" id="k-review" style="color:var(--amber)">0</div></div>
+      <div class="kpi"><div class="kpi-lbl">Speed</div><div class="kpi-val" id="k-speed">—</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Payment Queue</h2>
+        <input type="text" id="q-search" placeholder="Search ID, UTR, or rail..." style="width:240px;" oninput="renderTable()">
+      </div>
+      <div class="table-wrap" id="queue-table"></div>
+    </section>
+  </main>
+
+  <script src="/shared/app.js"></script>
+  <script src="/reconcile/reconcile.js"></script>
+</body>
+</html>
