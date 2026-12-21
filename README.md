@@ -50,12 +50,18 @@ With the deadline minutes away and the queue growing restless behind them, the f
 
 ## The Pipeline
 
-Every payment flows through four deterministic stages inside **AWS Lambda (`us-east-1`)**:
+Every payment flows top-to-bottom through six deterministic stages inside **AWS Lambda (`us-east-1`)**, matching the diagram above:
 
-1. **Stage 1 — Input & Live Sync (`Check` tab):** Collects payments from live **Razorpay Test Mode** (`GET /v1/payments`), uploaded CSV files, manual entry, or the hands-free Camera Agent. Each row stores its exact IST **Date** and **Time**.
-2. **Stage 2 — Score & 5-Check Verifier (`ledgerconnect/recon_classifier.py`, `recon_verifier.py`):** A pure-Python Platt-calibrated GBDT (`ml_brain/recon_model.json`) outputs `P(safe_to_close)`. Next, a 5-check deterministic verifier checks every claim against the actual source record: (1) artifact exists, (2) kind matches, (3) timestamp predates cutoff, (4) copied field value matches exactly, and (5) surviving claims cover the discrepancy code's requirement in `rulebook/recon_rules.json`.
-3. **Stage 3 — Bayes EV Policy (`ledgerconnect/recon_policy.py`):** Pure expected-value math — with no language model involved in money decisions — chooses strictly between **`AUTO_CLOSE`**, **`ESCALATE_CLERK`**, and **`DEFER`** under an HMAC-SHA256 signed mandate.
-4. **Stage 4 — Two-Phase Outbox, Ledger & Escalation (`recon_ledger.py`, `recon_controller.py`):** Writes a `T1` pending record, calls the payment rail with a deterministic idempotency key, writes a `T2` outcome into an append-only SQLite WAL table protected by `BEFORE UPDATE / DELETE` triggers and SHA-256 hash links, and archives JSON audit bundles to **Amazon S3 (`payment-helper-audit`)**. Unreceived payments surface on **Review** with a **`Forward →`** button that auto-fills the **Bank** tab and sends email via **Amazon SNS (`payment-helper-alerts`)**.
+- **Payment Input:** Enters via live **Razorpay Test Mode** sync (`GET /v1/payments`), CSV upload, or manual entry. Each row stores its exact IST **Date** and **Time**.
+1. **Stage 1 — Score & Triage *(left: Edge Agents)*:** The Camera Agent and Voice Agent feed into the system when needed. A pure-Python Platt-calibrated GBDT (`ml_brain/recon_model.json`) outputs `P(safe_to_close)`.
+2. **Stage 2 — Retrieve Rules *(right: Rulebook)*:** Looks up the discrepancy code in `rulebook/recon_rules.json` (8 codes, `RBI/2019-20/67` T+5 rules) with **no LLM**.
+3. **Stage 3 — Extract & Draft *(right: Gemini Vision)*:** Extracts structured claims from source records — or from the hands-free 2-screenshot ID + payment scan via `gemini-flash-lite-latest` (with 0-byte ephemeral wipe).
+4. **Stage 4 — 5-Check Verifier (`ledgerconnect/recon_verifier.py`):** Runs five deterministic checks on every claim: (1) artifact exists in source, (2) kind matches claim assertion, (3) timestamp predates cutoff, (4) copied value matches exactly, and (5) surviving claims cover the rule requirement.
+5. **Stage 5 — Bayes EV Decision (`ledgerconnect/recon_policy.py`):** Pure LLM-free expected-value math under an HMAC-SHA256 signed mandate branches into three paths:
+   - **`AUTO_CLOSE`** — verified safe to clear automatically.
+   - **`REVIEW → BANK`** — flagged as not reached college bank account; forwarded with auto-filled details and dispatched via **Amazon SNS (`payment-helper-alerts`)**.
+   - **`DEFER`** — negative expected value; held without wasting clerk labor.
+6. **Stage 6 — Audit Ledger & AWS (`recon_ledger.py`, `recon_controller.py`):** Writes the outcome into an append-only SQLite WAL table protected by `BEFORE UPDATE / DELETE` triggers and SHA-256 hash links, archives JSON audit bundles to **Amazon S3 (`payment-helper-audit`)**, and emits structured logs to **CloudWatch**.
 
 ---
 
