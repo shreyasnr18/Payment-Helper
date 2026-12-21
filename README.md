@@ -12,7 +12,7 @@ Deployed on AWS Lambda (`us-east-1`, Python 3.12 Function URL) with Amazon S3 (`
 
 ## The Problem
 
-It is exam-fee deadline morning at an Indian college. The counter closes at 1:30 PM, the exam schedule is pinned to the wall, and a long queue of students and parents is waiting outside.
+It is exam-fee deadline morning at a college. The counter closes at 1:30 PM, the exam schedule is pinned to the wall, and a long queue of students and parents is waiting outside.
 
 ### 1. The First Payment Goes Through
 ![Parent shows successful ₹85,000 UPI payment at the college fees counter](readme%20file%20problem%20images/fees%20payment%201st%20time.jpg)
