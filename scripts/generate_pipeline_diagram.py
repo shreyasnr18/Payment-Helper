@@ -1,4 +1,4 @@
-"""Generate an official AWS-style architecture diagram with vector service icons and numbered flow steps."""
+"""Generate a crisp official AWS-style architecture diagram using 90-degree elbow connectors."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "assets", "system_architecture.png")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-# Official AWS Architecture Icon Colors
+# Official AWS Architecture Colors
 INK = "#232f3e"
 MUTED = "#545b64"
 AWS_ORANGE = "#ed7100"
@@ -29,198 +29,203 @@ LINE = "#545b64"
 
 
 def badge_num(ax, x, y, n):
-    b = FancyBboxPatch((x - 0.21, y - 0.21), 0.42, 0.42,
-                       boxstyle="round,pad=0.02,rounding_size=0.08",
-                       facecolor=STEP_BLUE, edgecolor="none", zorder=10)
+    b = FancyBboxPatch((x - 0.19, y - 0.19), 0.38, 0.38,
+                       boxstyle="round,pad=0.02,rounding_size=0.07",
+                       facecolor=STEP_BLUE, edgecolor="#ffffff", lw=1.2, zorder=10)
     ax.add_patch(b)
     ax.text(x, y, str(n), ha="center", va="center", color="#ffffff",
-            fontsize=10.5, fontweight="bold", zorder=11)
+            fontsize=9.5, fontweight="bold", zorder=11)
+
+
+def elbow(ax, pts, color=LINE, lw=1.8, start_arrow=False, end_arrow=True):
+    """Draw a crisp 90-degree orthogonal elbow polyline with clean arrowheads."""
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    ax.plot(xs, ys, color=color, lw=lw, solid_capstyle="round", solid_joinstyle="round", zorder=3)
+    if end_arrow and len(pts) >= 2:
+        ax.annotate("", xy=pts[-1], xytext=pts[-2],
+                    arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.36", lw=lw, color=color),
+                    zorder=4)
+    if start_arrow and len(pts) >= 2:
+        ax.annotate("", xy=pts[0], xytext=pts[1],
+                    arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.36", lw=lw, color=color),
+                    zorder=4)
 
 
 def aws_icon(ax, cx, cy, color, label, sub="", kind="lambda"):
-    s = 0.92
+    s = 0.88
     x0, y0 = cx - s / 2, cy - s / 2
-    ax.add_patch(patches.Rectangle((x0, y0), s, s, facecolor=color, edgecolor="none", zorder=4))
+    ax.add_patch(patches.Rectangle((x0, y0), s, s, facecolor=color, edgecolor="none", zorder=5))
 
     if kind == "lambda":
-        # Stylized λ glyph
-        ax.plot([cx - 0.22, cx + 0.03], [cy + 0.26, cy - 0.24], color="#fff", lw=3.0, solid_capstyle="butt", zorder=5)
-        ax.plot([cx - 0.09, cx - 0.25], [cy - 0.02, cy - 0.24], color="#fff", lw=2.6, solid_capstyle="butt", zorder=5)
-        ax.plot([cx + 0.03, cx + 0.24], [cy - 0.24, cy - 0.24], color="#fff", lw=2.6, solid_capstyle="butt", zorder=5)
+        ax.plot([cx - 0.20, cx + 0.03], [cy + 0.25, cy - 0.22], color="#fff", lw=2.9, zorder=6)
+        ax.plot([cx - 0.08, cx - 0.23], [cy - 0.02, cy - 0.22], color="#fff", lw=2.4, zorder=6)
+        ax.plot([cx + 0.03, cx + 0.23], [cy - 0.22, cy - 0.22], color="#fff", lw=2.4, zorder=6)
     elif kind == "s3":
-        # Bucket silhouette
-        bucket = Polygon([[cx - 0.24, cy + 0.16], [cx + 0.24, cy + 0.16],
-                          [cx + 0.17, cy - 0.24], [cx - 0.17, cy - 0.24]],
-                         closed=True, facecolor="none", edgecolor="#fff", lw=2.2, zorder=5)
+        bucket = Polygon([[cx - 0.22, cy + 0.15], [cx + 0.22, cy + 0.15],
+                          [cx + 0.16, cy - 0.22], [cx - 0.16, cy - 0.22]],
+                         closed=True, facecolor="none", edgecolor="#fff", lw=2.1, zorder=6)
         ax.add_patch(bucket)
-        ax.add_patch(patches.Ellipse((cx, cy + 0.16), 0.48, 0.14, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
+        ax.add_patch(patches.Ellipse((cx, cy + 0.15), 0.44, 0.13, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
     elif kind == "sns":
-        # Broadcast / fan-out node
-        ax.add_patch(patches.Circle((cx - 0.18, cy), 0.09, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
-        for dy in (0.22, 0.0, -0.22):
-            ax.plot([cx - 0.09, cx + 0.17], [cy, cy + dy], color="#fff", lw=1.8, zorder=5)
-            ax.add_patch(patches.Circle((cx + 0.22, cy + dy), 0.055, facecolor="#fff", zorder=5))
+        ax.add_patch(patches.Circle((cx - 0.17, cy), 0.085, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
+        for dy in (0.20, 0.0, -0.20):
+            ax.plot([cx - 0.08, cx + 0.15], [cy, cy + dy], color="#fff", lw=1.8, zorder=6)
+            ax.add_patch(patches.Circle((cx + 0.20, cy + dy), 0.05, facecolor="#fff", zorder=6))
     elif kind == "cloudwatch":
-        # Magnifying glass / pulse bars
-        for dx, bh in [(-0.22, 0.22), (-0.07, 0.36), (0.08, 0.28), (0.23, 0.44)]:
-            ax.add_patch(patches.Rectangle((cx + dx - 0.04, cy - 0.22), 0.08, bh, facecolor="#fff", zorder=5))
+        for dx, bh in [(-0.20, 0.20), (-0.06, 0.34), (0.08, 0.26), (0.22, 0.42)]:
+            ax.add_patch(patches.Rectangle((cx + dx - 0.04, cy - 0.21), 0.08, bh, facecolor="#fff", zorder=6))
     elif kind == "iam":
-        # Shield
-        sh = Polygon([[cx, cy + 0.28], [cx + 0.24, cy + 0.18], [cx + 0.20, cy - 0.08],
-                      [cx, cy - 0.27], [cx - 0.20, cy - 0.08], [cx - 0.24, cy + 0.18]],
-                     closed=True, facecolor="none", edgecolor="#fff", lw=2.2, zorder=5)
+        sh = Polygon([[cx, cy + 0.26], [cx + 0.22, cy + 0.16], [cx + 0.19, cy - 0.08],
+                      [cx, cy - 0.25], [cx - 0.19, cy - 0.08], [cx - 0.22, cy + 0.16]],
+                     closed=True, facecolor="none", edgecolor="#fff", lw=2.1, zorder=6)
         ax.add_patch(sh)
-        ax.add_patch(patches.Circle((cx, cy + 0.03), 0.07, facecolor="#fff", zorder=5))
+        ax.add_patch(patches.Circle((cx, cy + 0.03), 0.065, facecolor="#fff", zorder=6))
     elif kind == "db":
-        # Database cylinder
-        ax.add_patch(patches.Ellipse((cx, cy + 0.20), 0.50, 0.16, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
-        ax.plot([cx - 0.25, cx - 0.25], [cy + 0.20, cy - 0.20], color="#fff", lw=2.0, zorder=5)
-        ax.plot([cx + 0.25, cx + 0.25], [cy + 0.20, cy - 0.20], color="#fff", lw=2.0, zorder=5)
-        ax.add_patch(patches.Arc((cx, cy - 0.20), 0.50, 0.16, theta1=180, theta2=360, color="#fff", lw=2.0, zorder=5))
-        ax.add_patch(patches.Arc((cx, cy), 0.50, 0.16, theta1=180, theta2=360, color="#fff", lw=1.6, zorder=5))
+        ax.add_patch(patches.Ellipse((cx, cy + 0.18), 0.46, 0.15, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
+        ax.plot([cx - 0.23, cx - 0.23], [cy + 0.18, cy - 0.18], color="#fff", lw=1.9, zorder=6)
+        ax.plot([cx + 0.23, cx + 0.23], [cy + 0.18, cy - 0.18], color="#fff", lw=1.9, zorder=6)
+        ax.add_patch(patches.Arc((cx, cy - 0.18), 0.46, 0.15, theta1=180, theta2=360, color="#fff", lw=1.9, zorder=6))
+        ax.add_patch(patches.Arc((cx, cy), 0.46, 0.15, theta1=180, theta2=360, color="#fff", lw=1.5, zorder=6))
     elif kind == "razorpay":
-        # Authentic Razorpay angled slash emblem
-        slash = Polygon([[cx - 0.18, cy - 0.26], [cx + 0.04, cy + 0.28],
-                         [cx + 0.24, cy + 0.28], [cx + 0.02, cy - 0.26]],
-                        closed=True, facecolor=RZP_CYAN, edgecolor="none", zorder=5)
+        slash = Polygon([[cx - 0.17, cy - 0.24], [cx + 0.04, cy + 0.26],
+                         [cx + 0.22, cy + 0.26], [cx + 0.01, cy - 0.24]],
+                        closed=True, facecolor=RZP_CYAN, edgecolor="none", zorder=6)
         ax.add_patch(slash)
-        notch = Polygon([[cx - 0.22, cy - 0.02], [cx + 0.02, cy + 0.06],
-                         [cx - 0.06, cy - 0.12]],
-                        closed=True, facecolor="#ffffff", edgecolor="none", zorder=6)
+        notch = Polygon([[cx - 0.20, cy - 0.02], [cx + 0.02, cy + 0.05],
+                         [cx - 0.06, cy - 0.11]],
+                        closed=True, facecolor="#ffffff", edgecolor="none", zorder=7)
         ax.add_patch(notch)
     elif kind == "gemini":
-        # 4-point star
-        star = Polygon([[cx, cy + 0.30], [cx + 0.08, cy + 0.08], [cx + 0.30, cy],
-                        [cx + 0.08, cy - 0.08], [cx, cy - 0.30], [cx - 0.08, cy - 0.08],
-                        [cx - 0.30, cy], [cx - 0.08, cy + 0.08]],
-                       closed=True, facecolor="#fff", edgecolor="none", zorder=5)
+        star = Polygon([[cx, cy + 0.28], [cx + 0.075, cy + 0.075], [cx + 0.28, cy],
+                        [cx + 0.075, cy - 0.075], [cx, cy - 0.28], [cx - 0.075, cy - 0.075],
+                        [cx - 0.28, cy], [cx - 0.075, cy + 0.075]],
+                       closed=True, facecolor="#fff", edgecolor="none", zorder=6)
         ax.add_patch(star)
     elif kind == "bank":
-        # Pillar bank icon
-        roof = Polygon([[cx - 0.28, cy + 0.10], [cx, cy + 0.28], [cx + 0.28, cy + 0.10]],
-                       closed=True, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5)
+        roof = Polygon([[cx - 0.26, cy + 0.09], [cx, cy + 0.26], [cx + 0.26, cy + 0.09]],
+                       closed=True, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6)
         ax.add_patch(roof)
-        for dx in (-0.16, 0.0, 0.16):
-            ax.plot([cx + dx, cx + dx], [cy + 0.08, cy - 0.18], color="#fff", lw=2.2, zorder=5)
-        ax.plot([cx - 0.28, cx + 0.28], [cy - 0.20, cy - 0.20], color="#fff", lw=2.2, zorder=5)
+        for dx in (-0.15, 0.0, 0.15):
+            ax.plot([cx + dx, cx + dx], [cy + 0.07, cy - 0.17], color="#fff", lw=2.0, zorder=6)
+        ax.plot([cx - 0.26, cx + 0.26], [cy - 0.19, cy - 0.19], color="#fff", lw=2.0, zorder=6)
     elif kind == "browser":
-        ax.add_patch(patches.Rectangle((cx - 0.28, cy - 0.22), 0.56, 0.44, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
-        ax.plot([cx - 0.28, cx + 0.28], [cy + 0.08, cy + 0.08], color="#fff", lw=1.8, zorder=5)
+        ax.add_patch(patches.Rectangle((cx - 0.26, cy - 0.20), 0.52, 0.40, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
+        ax.plot([cx - 0.26, cx + 0.26], [cy + 0.07, cy + 0.07], color="#fff", lw=1.7, zorder=6)
     elif kind == "camera":
-        ax.add_patch(patches.Rectangle((cx - 0.27, cy - 0.18), 0.54, 0.36, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
-        ax.add_patch(patches.Circle((cx, cy), 0.11, facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
+        ax.add_patch(patches.Rectangle((cx - 0.25, cy - 0.17), 0.50, 0.34, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
+        ax.add_patch(patches.Circle((cx, cy), 0.10, facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
     elif kind == "mic":
-        ax.add_patch(FancyBboxPatch((cx - 0.09, cy - 0.02), 0.18, 0.26, boxstyle="round,pad=0.01,rounding_size=0.08",
-                                    facecolor="none", edgecolor="#fff", lw=2.0, zorder=5))
-        ax.add_patch(patches.Arc((cx, cy + 0.02), 0.34, 0.30, theta1=180, theta2=360, color="#fff", lw=2.0, zorder=5))
-        ax.plot([cx, cx], [cy - 0.13, cy - 0.26], color="#fff", lw=2.0, zorder=5)
+        ax.add_patch(FancyBboxPatch((cx - 0.085, cy - 0.02), 0.17, 0.25, boxstyle="round,pad=0.01,rounding_size=0.07",
+                                    facecolor="none", edgecolor="#fff", lw=1.9, zorder=6))
+        ax.add_patch(patches.Arc((cx, cy + 0.02), 0.32, 0.28, theta1=180, theta2=360, color="#fff", lw=1.9, zorder=6))
+        ax.plot([cx, cx], [cy - 0.12, cy - 0.24], color="#fff", lw=1.9, zorder=6)
 
-    ax.text(cx, y0 - 0.20, label, ha="center", va="top", fontsize=9.8, fontweight="bold", color=INK, zorder=5)
+    ax.text(cx, y0 - 0.14, label, ha="center", va="top", fontsize=9.6, fontweight="bold", color=INK, zorder=6)
     if sub:
-        ax.text(cx, y0 - 0.45, sub, ha="center", va="top", fontsize=8.0, color=MUTED, zorder=5)
-
-
-def arrow(ax, x1, y1, x2, y2, color=LINE, lw=1.7, both=False):
-    style = "<|-|>,head_width=0.26,head_length=0.38" if both else "-|>,head_width=0.26,head_length=0.38"
-    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                arrowprops=dict(arrowstyle=style, lw=lw, color=color), zorder=3)
+        ax.text(cx, y0 - 0.38, sub, ha="center", va="top", fontsize=7.9, color=MUTED, zorder=6)
 
 
 def main() -> None:
-    fig, ax = plt.subplots(figsize=(16.5, 9.2), dpi=170)
+    fig, ax = plt.subplots(figsize=(17.5, 10.2), dpi=170)
     fig.patch.set_facecolor("#ffffff")
     ax.set_facecolor("#ffffff")
-    ax.set_xlim(0, 16.5)
-    ax.set_ylim(0, 9.2)
+    ax.set_xlim(0, 17.5)
+    ax.set_ylim(0, 10.2)
     ax.axis("off")
 
-    # Left Boundary: College / Client Edge
-    edge_box = patches.Rectangle((0.35, 0.55), 3.15, 8.15, lw=1.8, edgecolor=INK, facecolor="#f9fafb", zorder=1)
-    ax.add_patch(edge_box)
-    ax.add_patch(patches.Rectangle((0.35, 8.18), 0.52, 0.52, facecolor=INK, zorder=2))
-    ax.text(0.61, 8.44, "UI", ha="center", va="center", color="#fff", fontsize=9.5, fontweight="bold", zorder=3)
-    ax.text(1.02, 8.44, "College / User Edge", va="center", fontsize=11.5, fontweight="bold", color=INK, zorder=3)
+    # ── LEFT: College / User Edge ──────────────────────────────────────────────
+    ax.add_patch(patches.Rectangle((0.35, 0.55), 3.30, 9.10, lw=1.8, edgecolor=INK, facecolor="#f9fafb", zorder=1))
+    ax.add_patch(patches.Rectangle((0.35, 9.10), 0.56, 0.55, facecolor=INK, zorder=2))
+    ax.text(0.63, 9.375, "UI", ha="center", va="center", color="#fff", fontsize=9.5, fontweight="bold", zorder=3)
+    ax.text(1.06, 9.375, "College / User Edge", va="center", fontsize=11.2, fontweight="bold", color=INK, zorder=3)
 
-    # Dashed inner box: Edge Agents
-    ag_box = patches.Rectangle((0.62, 0.90), 2.61, 4.10, lw=1.3, ls="--", edgecolor=MUTED, facecolor="none", zorder=2)
-    ax.add_patch(ag_box)
-    ax.text(1.92, 4.74, "Autonomous Edge Agents", ha="center", fontsize=9.0, fontweight="bold", color=MUTED)
+    aws_icon(ax, 2.00, 7.65, "#334155", "Web Portal & MV3", "Chrome ERP Overlay", kind="browser")
 
-    aws_icon(ax, 1.92, 6.75, "#334155", "Web Portal & MV3", "Chrome ERP Overlay", kind="browser")
-    aws_icon(ax, 1.92, 3.65, "#0d9488", "Camera Agent", "5s ID + 5s Slip (0-byte wipe)", kind="camera")
-    aws_icon(ax, 1.92, 1.95, "#2484c6", "Voice Agent", "One-Way IAM + Anti-Spoof", kind="mic")
+    # Dashed inner box with plenty of bottom padding
+    ax.add_patch(patches.Rectangle((0.65, 1.00), 2.70, 4.70, lw=1.3, ls="--", edgecolor=MUTED, facecolor="none", zorder=2))
+    ax.text(2.00, 5.42, "Autonomous Edge Agents", ha="center", fontsize=8.8, fontweight="bold", color=MUTED, zorder=3)
+    aws_icon(ax, 2.00, 4.35, "#0d9488", "Camera Agent", "5s ID + 5s Slip (0-byte wipe)", kind="camera")
+    aws_icon(ax, 2.00, 2.25, "#2484c6", "Voice Agent", "One-Way IAM + Anti-Spoof", kind="mic")
 
-    # Center Big Boundary: AWS Cloud
-    cloud_box = patches.Rectangle((4.15, 0.55), 8.20, 8.15, lw=2.0, edgecolor=INK, facecolor="#ffffff", zorder=1)
-    ax.add_patch(cloud_box)
-    ax.add_patch(patches.Rectangle((4.15, 8.18), 0.72, 0.52, facecolor=INK, zorder=2))
-    ax.text(4.51, 8.44, "aws", ha="center", va="center", color="#fff", fontsize=10.5, fontweight="bold", family="monospace", zorder=3)
-    ax.text(5.04, 8.44, "AWS Cloud  (us-east-1  ·  Serverless Free Tier)", va="center", fontsize=11.8, fontweight="bold", color=INK, zorder=3)
+    # ── CENTER: AWS Cloud ──────────────────────────────────────────────────────
+    ax.add_patch(patches.Rectangle((4.55, 0.55), 8.25, 9.10, lw=2.0, edgecolor=INK, facecolor="#ffffff", zorder=1))
+    ax.add_patch(patches.Rectangle((4.55, 9.10), 0.72, 0.55, facecolor=INK, zorder=2))
+    ax.text(4.91, 9.375, "aws", ha="center", va="center", color="#fff", fontsize=10.5, fontweight="bold", family="monospace", zorder=3)
+    ax.text(5.43, 9.375, "AWS Cloud  (us-east-1  ·  Serverless Free Tier)", va="center", fontsize=11.8, fontweight="bold", color=INK, zorder=3)
 
-    # Inner Pink Account Frame (just like AWS reference architecture)
-    acct_box = patches.Rectangle((4.45, 0.85), 7.60, 7.05, lw=1.6, edgecolor=AWS_PINK, facecolor="#fff", zorder=2)
-    ax.add_patch(acct_box)
-    ax.text(4.65, 7.62, "Payment Helper Account", fontsize=10.0, fontweight="bold", color=AWS_PINK, zorder=3)
+    # Inner pink account box with generous bottom margin so NO text ever touches the border
+    ax.add_patch(patches.Rectangle((4.90, 0.90), 7.55, 7.80, lw=1.7, edgecolor=AWS_PINK, facecolor="#ffffff", zorder=2))
+    ax.text(5.12, 8.38, "Payment Helper Account", fontsize=10.2, fontweight="bold", color=AWS_PINK, zorder=3)
 
-    # Dashed Serverless Compute Zone
-    comp_box = patches.Rectangle((4.75, 2.50), 4.20, 4.75, lw=1.4, ls="--", edgecolor=AWS_PURPLE, facecolor="#faf8ff", zorder=2)
-    ax.add_patch(comp_box)
-    ax.text(4.92, 6.98, "Serverless Compute & Ledger", fontsize=9.2, fontweight="bold", color=AWS_PURPLE, zorder=3)
+    # Dashed purple Compute & Ledger box
+    ax.add_patch(patches.Rectangle((5.25, 3.05), 3.65, 4.95, lw=1.4, ls="--", edgecolor=AWS_PURPLE, facecolor="#faf8ff", zorder=2))
+    ax.text(5.42, 7.72, "Serverless Compute & Ledger", fontsize=9.0, fontweight="bold", color=AWS_PURPLE, zorder=3)
 
-    # Core AWS Icons inside Cloud
-    aws_icon(ax, 6.85, 5.85, AWS_ORANGE, "AWS Lambda", "payment-helper · Function URL", kind="lambda")
-    aws_icon(ax, 6.85, 3.65, "#334155", "SQLite WAL Ledger", "SHA-256 Hash Chain", kind="db")
+    # Icons strictly aligned on clean rows & columns
+    aws_icon(ax, 7.08, 6.60, AWS_ORANGE, "AWS Lambda", "payment-helper · Function URL", kind="lambda")
+    aws_icon(ax, 7.08, 4.25, "#334155", "SQLite WAL Ledger", "SHA-256 Hash Chain", kind="db")
+    aws_icon(ax, 7.08, 2.05, AWS_RED, "AWS IAM", "Least-Privilege Role", kind="iam")
 
-    aws_icon(ax, 10.55, 6.20, AWS_GREEN, "Amazon S3", "payment-helper-audit", kind="s3")
-    aws_icon(ax, 10.55, 4.30, AWS_PINK, "Amazon SNS", "payment-helper-alerts", kind="sns")
-    aws_icon(ax, 10.55, 2.40, AWS_PINK, "CloudWatch", "Logs & Live Latency", kind="cloudwatch")
-    aws_icon(ax, 6.85, 1.75, AWS_RED, "AWS IAM", "Least-Privilege Role", kind="iam")
+    aws_icon(ax, 10.95, 6.90, AWS_GREEN, "Amazon S3", "payment-helper-audit", kind="s3")
+    aws_icon(ax, 10.95, 4.65, AWS_PINK, "Amazon SNS", "payment-helper-alerts", kind="sns")
+    aws_icon(ax, 10.95, 2.40, AWS_PINK, "CloudWatch", "Logs & Live Latency", kind="cloudwatch")
 
-    # Right Column: External Integrations
-    ext_box = patches.Rectangle((12.95, 0.55), 3.20, 8.15, lw=1.5, ls="--", edgecolor=MUTED, facecolor="#f9fafb", zorder=1)
-    ax.add_patch(ext_box)
-    ax.text(14.55, 8.38, "External APIs & Banks", ha="center", fontsize=11.0, fontweight="bold", color=INK)
+    # ── RIGHT: External APIs & Banks ───────────────────────────────────────────
+    ax.add_patch(patches.Rectangle((13.70, 0.55), 3.45, 9.10, lw=1.6, ls="--", edgecolor=MUTED, facecolor="#f9fafb", zorder=1))
+    ax.text(15.42, 9.33, "External APIs & Banks", ha="center", fontsize=11.0, fontweight="bold", color=INK, zorder=3)
 
-    aws_icon(ax, 14.55, 6.45, RZP_BLUE, "Razorpay Test Mode", "Live Payments & Orders API", kind="razorpay")
-    aws_icon(ax, 14.55, 4.25, GEM_BLUE, "Gemini Vision AI", "gemini-flash-lite-latest", kind="gemini")
-    aws_icon(ax, 14.55, 2.05, "#1f2937", "Banks & Gmail", "SBI · HDFC · ICICI · BOB", kind="bank")
+    aws_icon(ax, 15.42, 7.65, RZP_BLUE, "Razorpay Test Mode", "Live Payments & Orders API", kind="razorpay")
+    aws_icon(ax, 15.42, 4.85, GEM_BLUE, "Gemini Vision AI", "gemini-flash-lite-latest", kind="gemini")
+    aws_icon(ax, 15.42, 2.25, "#1f2937", "Banks & Gmail", "SBI · HDFC · ICICI · BOB", kind="bank")
 
-    # Arrows + Numbered Badges
-    arrow(ax, 2.45, 6.75, 6.32, 6.02, both=True)
-    badge_num(ax, 3.82, 6.55, 1)
+    # ── CLEAN 90-DEGREE ORTHOGONAL ELBOW CONNECTORS ────────────────────────────
+    # 1. Web Portal & MV3 <-> AWS Lambda (top horizontal gutter y=7.65 -> drop to 6.80)
+    elbow(ax, [(2.50, 7.65), (4.10, 7.65), (4.10, 6.80), (6.58, 6.80)], color=INK, start_arrow=True, end_arrow=True)
+    badge_num(ax, 4.10, 7.22, 1)
 
-    arrow(ax, 2.45, 3.65, 6.32, 5.58, color="#0d9488")
-    badge_num(ax, 3.82, 4.55, 2)
+    # 2. Camera Agent -> AWS Lambda (mid-left gutter x=3.95)
+    elbow(ax, [(2.50, 4.35), (3.95, 4.35), (3.95, 6.60), (6.58, 6.60)], color="#0d9488", end_arrow=True)
+    badge_num(ax, 3.95, 5.45, 2)
 
-    arrow(ax, 2.45, 1.95, 6.32, 5.38, color="#2484c6")
-    badge_num(ax, 3.82, 3.15, 3)
+    # 3. Voice Agent -> AWS Lambda (outer-left gutter x=4.28)
+    elbow(ax, [(2.50, 2.25), (4.28, 2.25), (4.28, 6.40), (6.58, 6.40)], color="#2484c6", end_arrow=True)
+    badge_num(ax, 4.28, 3.25, 3)
 
-    arrow(ax, 6.85, 5.10, 6.85, 4.18, color=INK, both=True)
-    badge_num(ax, 6.35, 4.65, 4)
+    # 4. AWS Lambda <-> SQLite WAL Ledger (clean vertical spine)
+    elbow(ax, [(7.08, 5.82), (7.08, 4.78)], color=INK, start_arrow=True, end_arrow=True)
+    badge_num(ax, 6.60, 5.30, 4)
 
-    arrow(ax, 7.38, 6.05, 10.02, 6.20, color=AWS_GREEN)
-    badge_num(ax, 8.70, 6.40, 5)
+    # AWS IAM -> SQLite / Compute (clean short vertical line)
+    elbow(ax, [(7.08, 2.58), (7.08, 3.05)], color=AWS_RED, end_arrow=True)
 
-    arrow(ax, 7.38, 5.60, 10.02, 4.35, color=AWS_PINK)
-    badge_num(ax, 8.70, 5.18, 6)
+    # 5. AWS Lambda -> Amazon S3 (clean elbow right-up-right)
+    elbow(ax, [(7.58, 6.60), (9.45, 6.60), (9.45, 6.90), (10.45, 6.90)], color=AWS_GREEN, end_arrow=True)
+    badge_num(ax, 9.45, 7.22, 5)
 
-    arrow(ax, 7.38, 5.20, 10.02, 2.55, color=AWS_PINK)
-    arrow(ax, 6.85, 2.28, 6.85, 3.12, color=AWS_RED)
+    # 6. AWS Lambda -> Amazon SNS (clean elbow in x=9.30 gutter)
+    elbow(ax, [(7.58, 6.38), (9.30, 6.38), (9.30, 4.65), (10.45, 4.65)], color=AWS_PINK, end_arrow=True)
+    badge_num(ax, 9.30, 5.52, 6)
 
-    # Lambda <-> Razorpay & Gemini, SNS -> Banks
-    arrow(ax, 7.38, 6.30, 14.02, 6.50, color=RZP_CYAN, both=True)
-    badge_num(ax, 12.60, 6.75, 7)
+    # AWS Lambda -> CloudWatch (clean elbow in x=9.10 gutter, below SNS)
+    elbow(ax, [(7.58, 6.18), (9.10, 6.18), (9.10, 2.40), (10.45, 2.40)], color=AWS_PINK, end_arrow=True)
 
-    arrow(ax, 7.38, 5.75, 14.02, 4.30, color=GEM_BLUE, both=True)
-    badge_num(ax, 12.60, 4.95, 8)
+    # 7. AWS Lambda <-> Razorpay Test Mode (routed cleanly ABOVE Amazon S3 at y=8.05!)
+    elbow(ax, [(7.08, 7.12), (7.08, 8.05), (13.25, 8.05), (13.25, 7.65), (14.92, 7.65)], color=RZP_CYAN, start_arrow=True, end_arrow=True)
+    badge_num(ax, 13.25, 8.05, 7)
 
-    arrow(ax, 11.08, 4.10, 14.02, 2.15, color=AWS_PINK)
-    badge_num(ax, 12.60, 3.15, 9)
+    # 8. AWS Lambda <-> Gemini Vision AI (routed cleanly in horizontal gutter y=5.72 between S3 & SNS!)
+    elbow(ax, [(7.58, 5.72), (13.25, 5.72), (13.25, 4.85), (14.92, 4.85)], color=GEM_BLUE, start_arrow=True, end_arrow=True)
+    badge_num(ax, 13.25, 5.28, 8)
 
-    plt.tight_layout(pad=0.25)
+    # 9. Amazon SNS -> Banks & Gmail (routed cleanly in horizontal gutter y=3.55 between SNS & CloudWatch!)
+    elbow(ax, [(11.45, 4.65), (13.25, 4.65), (13.25, 2.25), (14.92, 2.25)], color=AWS_PINK, end_arrow=True)
+    badge_num(ax, 13.25, 3.45, 9)
+
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
     fig.savefig(OUT, bbox_inches="tight", facecolor="#ffffff")
     plt.close(fig)
-    print("Saved AWS-style architecture diagram ->", OUT)
+    print("Saved orthogonal elbow AWS architecture diagram ->", OUT)
 
 
 if __name__ == "__main__":
