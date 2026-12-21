@@ -50,18 +50,17 @@ With the deadline minutes away and the queue growing restless behind them, the f
 
 ## The Pipeline
 
-Every payment flows top-to-bottom through six deterministic stages inside **AWS Lambda (`us-east-1`)**, matching the diagram above:
+Each numbered arrow (**1–9**) in the AWS architecture diagram above maps directly to one live step:
 
-- **Payment Input:** Enters via live **Razorpay Test Mode** sync (`GET /v1/payments`), CSV upload, or manual entry. Each row stores its exact IST **Date** and **Time**.
-1. **Stage 1 — Score & Triage *(left: Edge Agents)*:** The Camera Agent and Voice Agent feed into the system when needed. A pure-Python Platt-calibrated GBDT (`ml_brain/recon_model.json`) outputs `P(safe_to_close)`.
-2. **Stage 2 — Retrieve Rules *(right: Rulebook)*:** Looks up the discrepancy code in `rulebook/recon_rules.json` (8 codes, `RBI/2019-20/67` T+5 rules) with **no LLM**.
-3. **Stage 3 — Extract & Draft *(right: Gemini Vision)*:** Extracts structured claims from source records — or from the hands-free 2-screenshot ID + payment scan via `gemini-flash-lite-latest` (with 0-byte ephemeral wipe).
-4. **Stage 4 — 5-Check Verifier (`ledgerconnect/recon_verifier.py`):** Runs five deterministic checks on every claim: (1) artifact exists in source, (2) kind matches claim assertion, (3) timestamp predates cutoff, (4) copied value matches exactly, and (5) surviving claims cover the rule requirement.
-5. **Stage 5 — Bayes EV Decision (`ledgerconnect/recon_policy.py`):** Pure LLM-free expected-value math under an HMAC-SHA256 signed mandate branches into three paths:
-   - **`AUTO_CLOSE`** — verified safe to clear automatically.
-   - **`REVIEW → BANK`** — flagged as not reached college bank account; forwarded with auto-filled details and dispatched via **Amazon SNS (`payment-helper-alerts`)**.
-   - **`DEFER`** — negative expected value; held without wasting clerk labor.
-6. **Stage 6 — Audit Ledger & AWS (`recon_ledger.py`, `recon_controller.py`):** Writes the outcome into an append-only SQLite WAL table protected by `BEFORE UPDATE / DELETE` triggers and SHA-256 hash links, archives JSON audit bundles to **Amazon S3 (`payment-helper-audit`)**, and emits structured logs to **CloudWatch**.
+1. **Web Portal & Chrome MV3 Extension → AWS Lambda:** Users open the modular 6-tab portal (or the Manifest V3 ERP overlay docked Left, Right, Top, or Bottom) over HTTPS directly against the **`AWS Lambda`** (`payment-helper`) Function URL.
+2. **Camera Agent → AWS Lambda:** Holds a student ID card (`5s`) and payment confirmation (`5s`), stitches both frames into one payload, and sends them to `/api/camera/scan` (wiping browser pixel buffers immediately).
+3. **Voice Agent → AWS Lambda:** Captures active voiced audio frames from the authorized officer, verifies acoustic anti-spoof metrics and speaker similarity against the enrolled voiceprint, and routes commands through `/api/voice/verify`.
+4. **AWS Lambda ↔ SQLite WAL Ledger:** Runs the calibrated GBDT scorer (`P(safe_to_close)`), 5-check deterministic verifier, and LLM-free Bayes EV policy (`AUTO_CLOSE`, `REVIEW → BANK`, or `DEFER`), writing every decision into an append-only SHA-256 hash-chained SQLite WAL ledger guarded by **AWS IAM**.
+5. **AWS Lambda → Amazon S3 (`payment-helper-audit`):** Archives immutable `audit-bundles/batch_*.json` snapshots and enrolled `voice-profiles/primary.json` records.
+6. **AWS Lambda → Amazon SNS (`payment-helper-alerts`) & CloudWatch:** Publishes stuck-payment escalation alerts to SNS and emits structured JSON invocation logs and latency telemetry to **CloudWatch**.
+7. **AWS Lambda ↔ Razorpay Test Mode:** Auto-syncs live test payments (`GET /v1/payments`) with exact IST Date & Time columns and performs idempotent single-case checks.
+8. **AWS Lambda ↔ Gemini Vision AI (`gemini-flash-lite-latest`):** Extracts `USN`, `Name`, `Payment ID`, `Amount`, and `UTR` from the stitched 2-screenshot payload inside Lambda RAM, then immediately clears `body.clear()` (**0 bytes retained**).
+9. **Amazon SNS → Banks & Gmail:** When a clerk clicks **`Forward →`** on an unreceived payment in **Review**, the **Bank** tab auto-fills every field and RBI `T+5` trace letter and dispatches it via SNS to the official bank nodal email / Gmail inbox.
 
 ---
 
