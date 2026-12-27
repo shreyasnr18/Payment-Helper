@@ -46,6 +46,7 @@ def cmd_package_lambda(args: argparse.Namespace) -> None:
         "ledgerconnect/voice_rag.py",
         "ledgerconnect/camera_rag.py",
         "ledgerconnect/live_telemetry.py",
+        "ledgerconnect/dynamo_store.py",
         "rulebook/recon_rules.json",
         "rulebook/voice_commands.json",
         "ml_brain/recon_model.json",

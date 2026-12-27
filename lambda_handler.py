@@ -14,6 +14,7 @@ from typing import Any
 from ledgerconnect.live_telemetry import TELEMETRY
 from ledgerconnect.recon_controller import ReconControllerPlane
 from ledgerconnect.resilience import SlidingWindowRateLimiter
+from ledgerconnect import dynamo_store
 
 _CONTROLLER: ReconControllerPlane | None = None
 _LOCK = threading.Lock()
@@ -213,10 +214,12 @@ def route_http_request(
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     items = json.loads(resp.read().decode("utf-8")).get("items", [])
                 records = []
+                seen_ids = set()
                 for p in items:
                     pid = str(p.get("id", "")).replace("pay_", "")
                     if not pid:
                         continue
+                    seen_ids.add(pid)
                     ts = int(p.get("created_at") or time.time())
                     ist = time.gmtime(ts + 19800)
                     records.append({
@@ -231,11 +234,64 @@ def route_http_request(
                         "received_date": time.strftime("%d %b %Y", ist),
                         "received_time": time.strftime("%I:%M %p", ist),
                     })
+                # Also pull Razorpay Payment Links (catches links still transitioning from Created -> Paid)
+                try:
+                    req_pl = urllib.request.Request(
+                        "https://api.razorpay.com/v1/payment_links?count=20",
+                        headers={"Authorization": f"Basic {auth}"},
+                    )
+                    with urllib.request.urlopen(req_pl, timeout=8) as resp_pl:
+                        pl_items = json.loads(resp_pl.read().decode("utf-8")).get("payment_links", [])
+                    for pl in pl_items:
+                        pl_id = str(pl.get("id", "")).replace("plink_", "")
+                        if not pl_id or pl_id in seen_ids:
+                            continue
+                        ts = int(pl.get("created_at") or time.time())
+                        ist = time.gmtime(ts + 19800)
+                        cust = pl.get("customer") or {}
+                        records.append({
+                            "case_id": pl_id,
+                            "payer_id": str(cust.get("email") or cust.get("contact") or "RZP_LINK"),
+                            "rail": "RAZORPAY",
+                            "currency": str(pl.get("currency") or "INR").upper(),
+                            "amount_minor": int(pl.get("amount") or 0),
+                            "rrn_utr": pl_id,
+                            "discrepancy_code": "RCN_01_DROPPED_WEBHOOK",
+                            "event_ts": ts,
+                            "received_date": time.strftime("%d %b %Y", ist),
+                            "received_time": time.strftime("%I:%M %p", ist),
+                        })
+                except Exception:
+                    pass
                 if records:
                     ctrl.ingest_custom_batch(records)
+                    for rec in records:
+                        try:
+                            dynamo_store.save_case(rec)
+                        except Exception:
+                            pass
                 return _json(200, {"synced": len(records)})
             except Exception as exc:
                 return _json(200, {"synced": 0, "error": str(exc)})
+
+        if clean_path == "/api/storage/status":
+            try:
+                items = dynamo_store.load_all_cases(limit=200)
+                return _json(200, {
+                    "store": "dynamodb",
+                    "table": dynamo_store.TABLE_NAME,
+                    "region": dynamo_store.REGION,
+                    "cases_persisted": len(items),
+                    "ephemeral": False,
+                })
+            except Exception as exc:
+                return _json(200, {
+                    "store": "ephemeral",
+                    "table": dynamo_store.TABLE_NAME,
+                    "cases_persisted": len(ctrl._cases),
+                    "ephemeral": True,
+                    "error": str(exc)[:200],
+                })
 
         if clean_path == "/api/state/load":
             return _json(200, _load_persistent_state())
