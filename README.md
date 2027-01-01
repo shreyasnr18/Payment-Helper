@@ -1,4 +1,4 @@
-# Payment Helper (Final Build)
+# Payment Helper
 
 **Payment Helper** helps schools and colleges verify stuck fee payments, recover failed or double-paid transactions, block edited payment screenshots, and mark cleared students as **Paid** without manual spreadsheet work.
 
@@ -50,9 +50,9 @@
 
 ---
 
-## 3. Previous Build vs. Final Build — What Changed
+## 3. Previous Build vs. New Build — What Changed
 
-| Area | Previous Build (v1) | Final Build (v2) |
+| Area | Previous Build (v1) | New Build (v2) |
 |---|---|---|
 | **Public Website** | Showed all internal admin tables and bank forms publicly on the website | Clean public website for product info, UTR status check, and app download only |
 | **How Staff Work** | Browser Chrome Extension overlay | **Standalone Desktop Accounting App** (familiar Tally-style `F2–F12` screens) |
@@ -68,10 +68,10 @@
 
 ## 4. Design Changes & The Desktop Accounting App
 
-### Why We Changed the Design
+### Why I Changed the Design
 In **Build 1**, putting every admin button and student table on a public webpage made it look like a typical dashboard demo—and left internal tools exposed on the open web.
 
-In this **Final Build**, we separated the system the way real financial software works:
+In this **New Build**, we separated the system the way real financial software works:
 1. **The Public Website** is simple, visual, and safe for the public—parents can check if a payment reference is verified, and institutions can read the setup guide.
 2. **The Desktop Accounting App ([`recovery_model_app.py`](recovery_model_app.py))** runs locally on the accounts clerk's computer and connects securely to the AWS cloud backend.
 
@@ -120,13 +120,13 @@ In plain terms, every request flows through four clean layers:
 
 ---
 
-## 7. Benchmarks (Previous Build vs. Final Build)
+## 7. Benchmarks (Previous Build vs. New Build)
 
 All test numbers from **Build 1** (tested on 800 separate unseen payment cases created by `generator/generate_recon_data.py` and scored by `eval/run_eval.py`) are kept below alongside the **Final Build** numbers (`scripts/benchmark_concurrency.py` and `pytest`).
 
-### A. System Speed, Reliability & Recovery (Build 1 vs. Final Build)
+### A. System Speed, Reliability & Recovery (Build 1 vs. New Build)
 
-| What Was Measured | Previous Build (v1) | Final Build (v2) | What Improved |
+| What Was Measured | Previous Build (v1) | New Build (v2) | What Improved |
 |---|---:|---:|---|
 | **Automated Tests Passing** | `7 / 7` tests | **`18 / 18` tests** (`76%` total code coverage; `90–100%` on new core modules) | Added database, recovery, multi-day close, and broken-button UI checks |
 | **Traffic Handled at Once (200 parallel requests)** | Not load-tested | **`4,402.5 requests/sec`** (`0.12 ms` p95 response time) | Fast under heavy exam-day counter load |
@@ -137,25 +137,25 @@ All test numbers from **Build 1** (tested on 800 separate unseen payment cases c
 | **Edited Screenshot Catch Rate (`₹85 → ₹85,000`)** | Manual check | **`100%` blocked automatically** | Compares claimed amount against real bank credit |
 | **If Campus Server Fails Mid-Close** | Restart whole batch | **Resumes from Step 3** (Steps 1 & 2 stay saved) | No repeated work or double-counted totals |
 
-### B. Decision Quality Across 800 Test Cases (Build 1 Preserved vs. Final Build)
+### B. Decision Quality Across 800 Test Cases (Build 1 Preserved vs. New Build)
 
 Compares 5 ways of handling the same 800 stuck fee cases (`Valid P / R` = accuracy on truly clean payments; `EV P / R` = accuracy on financially worthwhile actions):
 
-| Strategy | Net Value (Build 1) | Net Value (Final Build) | Auto-Closed | Deferred | Sent to Human | Valid P / R | EV P / R | What Happens Next (Build 1 → Final Build) |
+| Strategy | Net Value (Build 1) | Net Value (New Build) | Auto-Closed | Deferred | Sent to Human | Valid P / R | EV P / R | What Happens Next (Build 1 → New Build) |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | Do nothing (Defer all) | ₹0 | ₹0 | 0 | 800 | 0 | 0.00 / 0.00 | 0.00 / 0.00 | Nothing → Nothing |
 | Blindly close fuzzy matches | ₹56,069 | ₹56,069 | 306 | 0 | 494 | 0.44 / 1.00 | 0.43 / 1.00 | Unsafe close → Blocked by bank CSV check |
 | Send every case to a clerk | ₹125,265 | ₹125,265 | 0 | 0 | 800 | 0.44 / 1.00 | 0.43 / 1.00 | Manual checking → Sorted by urgency |
 | Hand-written rule (Heuristic) | ₹387,497 | ₹387,497 | 248 | 374 | 178 | 0.63 / 0.76 | 0.76 / 0.94 | Rule baseline → Unchanged baseline |
-| **Payment Helper (Calibrated)** | **₹399,065** | **₹399,065** | **220** | **426** | **154** | **0.67 / 0.71** | **0.87 / 0.94** | **Build 1:** Email bank → **Final:** Recover payment + mark student Paid |
+| **Payment Helper (Calibrated)** | **₹399,065** | **₹399,065** | **220** | **426** | **154** | **0.67 / 0.71** | **0.87 / 0.94** | **Build 1:** Email bank → **New Build:** Recover payment + mark student Paid |
 
 *(Note: The core decision formula is intentionally locked by `.policy-freeze` so its verified rupee accuracy never drifts, while Final Build upgrades everything that executes after the decision.)*
 
-### C. Money Lost to Mistakes (Build 1 vs. Final Build)
+### C. Money Lost to Mistakes (Build 1 vs. New Build)
 
 Shows money lost by closing a bad claim (**Paid to error**) plus valid money delayed (**Left behind**):
 
-| Strategy | Paid to Error | Left Behind | Total Error Cost (Build 1) | Total Error Cost (Final Build Core) | Extra Protection Added in Final Build |
+| Strategy | Paid to Error | Left Behind | Total Error Cost (Build 1) | Total Error Cost (New Build Core) | Extra Protection Added in New Build |
 |---|---:|---:|---:|---:|---|
 | Do nothing | ₹0 | ₹796,330 | ₹796,330 | ₹796,330 | `F6` Auto-Pilot prevents forgotten daily batches |
 | Blindly close fuzzy matches | ₹602,388 | ₹137,873 | ₹740,261 | ₹740,261 | Exact bank credit check blocks edited screenshots |
@@ -165,7 +165,7 @@ Shows money lost by closing a bad claim (**Paid to error**) plus valid money del
 
 ### D. Results by Case Difficulty (Easy to Impossible Cases)
 
-| Difficulty Group | Cases | Valid P / R | EV P / R | Clerk-All Net ₹ (v1) | Payment Helper Net ₹ (v1) | How Final Build (v2) Handles It |
+| Difficulty Group | Cases | Valid P / R | EV P / R | Clerk-All Net ₹ (v1) | Payment Helper Net ₹ (v1) | How New Build (v2) Handles It |
 |---|---:|---:|---:|---:|---:|---|
 | **A — Clear proof present** | 152 | 0.93 / 0.98 | 0.99 / 0.98 | ₹142,840 | ₹243,823 | Matched in `F4` and auto-marked **Paid** in `F5` |
 | **B — Solvable with trace** | 121 | 0.71 / 0.88 | 0.99 / 0.95 | ₹72,863 | ₹92,025 | Pinpoints stuck payment step; captures or holds for NEFT batch |
@@ -175,7 +175,7 @@ Shows money lost by closing a bad claim (**Paid to error**) plus valid money del
 
 ### E. Changing Cost Assumptions & Catching Corrupted Receipts
 
-| Cost Setting Tested | Range Tested | Send-All-to-Clerk Net ₹ (v1) | Payment Helper Net ₹ (Build 1) | Payment Helper Net ₹ (Final Build) |
+| Cost Setting Tested | Range Tested | Send-All-to-Clerk Net ₹ (v1) | Payment Helper Net ₹ (Build 1) | Payment Helper Net ₹ (New Build) |
 |---|---|---|---|---|
 | Clerk review cost per case | ₹150 → ₹1,500 | ₹525,219 → **−₹554,754** | ₹560,978 → ₹344,061 | ₹560,978 → ₹344,061 |
 | Auto-processing cost | ₹5 → ₹150 | ₹133,283 → ₹17,210 | ₹403,272 → ₹357,845 | ₹403,272 → ₹357,845 |
@@ -190,9 +190,9 @@ Shows money lost by closing a bad claim (**Paid to error**) plus valid money del
 | 20% | 8.1% | 19.1% | **19.1%** (`100%` catch on bank rupee mismatch) | 80.4% |
 | 40% | 15.9% | 37.4% | **37.4%** (`100%` catch on bank rupee mismatch) | 92.2% |
 
-### F. Model Accuracy & Security Checks (Build 1 vs. Final Build)
+### F. Model Accuracy & Security Checks (Build 1 vs. New Build)
 
-| Check | Validation (`750`, v1) | Holdout (`800`, v1) | Final Build (v2) | Plain Meaning |
+| Check | Validation (`750`, v1) | Holdout (`800`, v1) | New Build (v2) | Plain Meaning |
 |---|---:|---:|---:|---|
 | **ROC-AUC (Ranking Accuracy)** | `0.8428` | `0.8195` | **`0.8195`** | Separates safe vs. unsafe cases reliably |
 | **Brier Score (Lower is Better)** | `0.1615` | `0.1714` | **`0.1714`** | More accurate than hand-written rule (`0.1884`) |
@@ -215,17 +215,17 @@ For engineers reviewing the codebase, all core modules live inside [`ledgerconne
 
 ---
 
-## 9. Honest Reflection — Why We Rebuilt Build 1, and Did We Reach Our Goal?
+## 9. Honest Reflection — Why I Rebuilt Build 1, and Did We Reach Our Goal?
 
-### What Didn't Meet Our Expectations in Build 1
+### What Didn't Meet My Expectations in Build 1
 When we looked honestly at **Build 1**, four things fell short:
 1. **Everything was sitting out on a public webpage:** Real financial tools don't put internal student fee queues and admin buttons on a public website for anyone to click. It made the project look like an AI dashboard demo instead of real software.
 2. **Too much code just to send an email:** At the end of Build 1, all the system really did for an unreceived payment was send a complaint email to the bank. Sending an email doesn't recover stuck money, doesn't refund a parent who paid twice, and doesn't clear a student's fee status.
 3. **It assumed every college uses Razorpay:** In reality, thousands of Indian schools and colleges collect fees through a counter UPI QR standee or direct NEFT bank transfers. Build 1 couldn't handle direct bank statements cleanly.
 4. **Temporary memory & developer-heavy screens:** Data in temporary server storage disappeared on restarts, and our first desktop app draft had raw JSON boxes and quota numbers that no real accounts clerk would ever want to use.
 
-### Did This Final Build Fix It? (Honest Opinion)
-- **Where we genuinely hit our goal:**
+### Did This New Build Fix It? (Honest Opinion)
+- **Where I genuinely hit my goal:**
   - Moving daily operations off the public website into a **Command-Prompt installable, Tally-style Desktop App (`F2–F12`)** made the workflow simple and natural for an actual accounts desk.
   - Adding **direct bank statement `.csv` matching (`UPI QR`, `NEFT`, `IMPS`)**, **edited-screenshot blocking**, **Razorpay auto-capture / refund / retry links**, and **automatic student fee status updates** means the tool now solves the real problem instead of stopping at an email.
   - Adding **permanent DynamoDB storage**, **masked personal details**, **4-step resumable daily closing**, and **18 automated tests** removed the fragile parts of Build 1.
@@ -234,4 +234,4 @@ When we looked honestly at **Build 1**, four things fell short:
   - Campus portal updates sync to our built-in student fee register, webhooks, and Tally `.csv` import files rather than writing directly inside closed third-party ERP databases without vendor access.
   - Everything runs in a single AWS region (`us-east-1`) to stay permanently free (`$0`) on the AWS Free Tier.
 
-Within what an independent engineering build can legally and practically do without a bank license, **this Final Build achieved what we wanted and completes the Payment Helper project.**
+Within what an independent engineering build can legally and practically do without a bank license, **this New Build achieved is what I wanted and completes the Payment Helper project.**
