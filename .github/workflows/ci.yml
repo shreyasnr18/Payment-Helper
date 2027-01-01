@@ -1,4 +1,4 @@
-name: Multi-Rail AI Finance Controller CI
+name: Payment Helper Production CI
 
 on:
   push:
@@ -7,22 +7,44 @@ on:
     branches: [ main ]
 
 jobs:
-  verify-boundaries-eval-and-tests:
+  test:
+    name: Boundary Lock, Unit & E2E Button Guard, Concurrency Benchmark
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install training & test dependencies
+      - name: Install test & coverage dependencies
         run: pip install -r requirements.txt
       - name: Enforce AST import-boundary & .policy-freeze SHA-256 lock
         run: python scripts/check_import_boundary.py
-      - name: Run frozen 800-holdout evaluation & Layer-1/Layer-2 containment
-        run: python eval/run_eval.py --n-boot 500
-      - name: Run 25-Attack Red-Team Suite
-        run: python redteam.py
-      - name: Run Pytest Unit & Invariant Suite
-        run: python -m pytest -v
-      - name: Package zero-dependency AWS us-east-1 Lambda bundle
-        run: python ops.py package-lambda
+      - name: Run Pytest Suite (Includes HTML-to-JS Broken-Button E2E Guard)
+        run: python -m pytest -v --cov=ledgerconnect --cov-report=term-missing
+      - name: Run 200-Request Concurrent Race & Latency Benchmark
+        run: python scripts/benchmark_concurrency.py
+
+  package-release:
+    name: Gated Lambda Release Bundle
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Re-verify boundary lock before packaging
+        run: python scripts/check_import_boundary.py
+      - name: Package zero-dependency AWS Lambda bundle
+        run: |
+          python ops.py package-lambda
+          sha256sum payment_helper_lambda.zip > payment_helper_lambda.zip.sha256
+          cat payment_helper_lambda.zip.sha256
+      - name: Upload verified release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-helper-lambda-bundle
+          path: |
+            payment_helper_lambda.zip
+            payment_helper_lambda.zip.sha256

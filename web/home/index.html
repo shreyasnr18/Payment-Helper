@@ -3,221 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Payment Helper — Automated Payment Reconciliation</title>
+  <title>Payment Helper — Settlement and Fee Recovery Model</title>
   <link rel="stylesheet" href="/shared/base.css">
-  <link rel="stylesheet" href="/home/home.css">
 </head>
 <body>
-  <header class="topbar" id="shared-topbar"></header>
+  <header id="shared-topbar"></header>
 
-  <main class="wrap">
-    <!-- 1. TITLE, TAGLINE, WELCOME SENTENCE -->
-    <section class="hero-box reveal is-visible">
-      <div class="proj-title">Payment Helper</div>
-      <h1>Every stuck payment verified. Every rupee accounted for.</h1>
-      <p class="lead">
-        Welcome to a calmer way to run fee and payment reconciliation — connect your gateway, let autonomous agents handle ID scans and voice commands, and resolve missing bank credits in seconds.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-dark btn-lg" href="/reconcile">Open Check &rarr;</a>
-        <button class="btn btn-lg btn-tour" onclick="startQuickTour()">Start Quick Tour &rarr;</button>
-        <a class="btn btn-lg" href="/profile">Setup Profile</a>
+  <main class="container" style="padding-top:32px;">
+    <!-- Section 1: Balanced Interactive Story Hero -->
+    <section class="hero-grid reveal">
+      <div>
+        <div id="hero-copy-box" class="text-swap">
+          <div class="eyebrow" id="h-eyebrow">Payment Recovery Model</div>
+          <h1 class="display-title" id="h-title">When money leaves the parent, make sure it reaches the portal.</h1>
+          <p class="lead" id="h-lead">Schools and colleges lose hours chasing stuck counter QR scans, delayed NEFT transfers, and timed-out fee checkouts. Payment Helper verifies every UTR from your bank passbook and updates your campus portal privately from your desktop.</p>
+        </div>
+
+        <div class="chapter-pills">
+          <button class="chapter-pill active" onclick="selectChapter(0)">1. Stuck QR or NEFT</button>
+          <button class="chapter-pill" onclick="selectChapter(1)">2. Statement Audit</button>
+          <button class="chapter-pill" onclick="selectChapter(2)">3. Portal Marked Paid</button>
+          <button class="chapter-pill" id="pause-btn" onclick="togglePlay()" style="background:#fff;">Pause</button>
+        </div>
       </div>
-    </section>
 
-    <!-- 2. 3D MOVING CONNECTORS STRIP -->
-    <section class="section-block reveal">
-      <div class="sec-label">LIVE ECOSYSTEM &amp; CONNECTORS</div>
-      <div class="marquee-box">
-        <div class="marquee-track" id="connector-track"></div>
-      </div>
-    </section>
-
-    <!-- 3. SEQUENTIAL ANIMATED SYSTEM DESIGN DATA FLOW (LABELS & CONNECTORS ONLY) -->
-    <section class="section-block" id="flow-section">
-      <div class="sec-label">SYSTEM DESIGN FLOW</div>
-      <div class="flow-chain" id="flow-chain">
-        <div class="flow-node" data-step="0">
-          <div class="fn-idx">01</div>
-          <b>Client &amp; MV3 Extension</b>
-          <span>Web UI · ERP Overlay</span>
-        </div>
-        <div class="flow-arrow" data-step="1"><i></i><b>&rsaquo;</b></div>
-        <div class="flow-node accent" data-step="2">
-          <div class="fn-idx">02</div>
-          <b>Autonomous Agents</b>
-          <span>Camera Vision · Voice IAM</span>
-        </div>
-        <div class="flow-arrow" data-step="3"><i></i><b>&rsaquo;</b></div>
-        <div class="flow-node" data-step="4">
-          <div class="fn-idx">03</div>
-          <b>AWS Lambda Core</b>
-          <span>GBDT · 5-Check Verifier</span>
-        </div>
-        <div class="flow-arrow" data-step="5"><i></i><b>&rsaquo;</b></div>
-        <div class="flow-node" data-step="6">
-          <div class="fn-idx">04</div>
-          <b>Payment Rails</b>
-          <span>Razorpay · Stripe · PayPal</span>
-        </div>
-        <div class="flow-arrow" data-step="7"><i></i><b>&rsaquo;</b></div>
-        <div class="flow-node sage" data-step="8">
-          <div class="fn-idx">05</div>
-          <b>Ledger &amp; Escalation</b>
-          <span>S3 · SNS · Bank Mail</span>
+      <div class="visual-stage">
+        <img class="stage-img active" src="/shared/assets/illus_1_qr.jpg" alt="Stuck QR payment">
+        <img class="stage-img" src="/shared/assets/illus_2_audit.jpg" alt="Bank statement inspection">
+        <img class="stage-img" src="/shared/assets/illus_3_verified.jpg" alt="Verified fee settlement">
+        <div class="stage-caption-bar">
+          <span style="font-weight:600;" id="stage-label">Parent debited on UPI QR • Campus portal still shows Unpaid</span>
+          <span class="pill-tag pt-warn" id="stage-tag">Stuck Fee</span>
         </div>
       </div>
     </section>
 
-    <!-- 4. TAB-BY-TAB WIRED SYSTEM WALKTHROUGH (PREVIEW LEFT, EXPLANATION RIGHT) -->
-    <section class="section-block">
-      <div class="sec-label">HOW EACH TAB WORKS</div>
-      <div class="wired-list">
-        <!-- CHECK -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/reconcile">
-              <div class="ms-bar"><b>Check</b><span class="ms-pill dark">Run Daily Check</span></div>
-              <div class="ms-kpis"><div><i></i>₹85,000</div><div><i></i>0</div><div><i></i>13/s</div></div>
-              <div class="ms-table">
-                <div><span class="mono">UEFxv...</span><span class="ms-tag blue">RAZORPAY</span><span class="ms-tag green">Done</span></div>
-                <div><span class="mono">UEMAQ...</span><span class="ms-tag blue">RAZORPAY</span><span class="ms-tag amber">Pending</span></div>
-              </div>
-            </a>
-          </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 01 · CHECK</div>
-            <h3>Live Queue &amp; Daily Check</h3>
-            <p>Pulls real Razorpay Test Mode payments with exact date and time columns. Run single or batch checks to verify captured payments against the gateway and ledger.</p>
-          </div>
-        </div>
-        <div class="wire-down reveal"></div>
+    <!-- Section 2: Three Visual Scenarios Solved -->
+    <section style="padding:52px 0 20px;">
+      <div style="margin-bottom:28px;" class="reveal">
+        <div class="eyebrow">Real Counter Problems Solved</div>
+        <h2 class="section-h2">Built for how Indian fee desks actually collect money.</h2>
+      </div>
 
-        <!-- REVIEW -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/exceptions">
-              <div class="ms-bar"><b>Review</b><span class="ms-tag red">Not Reached</span></div>
-              <div class="ms-card">
-                <div><b class="mono">UEMAQywGDLSQNy</b> · ₹1,03,500</div>
-                <span class="ms-pill dark">Forward &rarr;</span>
-              </div>
-              <div class="ms-card ok">
-                <div><b class="mono">UEFxvbjmSfM6mC</b> · ₹85,000</div>
-                <span class="ms-tag green">Reached Bank</span>
-              </div>
-            </a>
+      <div class="grid-3">
+        <article class="story-card reveal reveal-d1">
+          <div class="story-thumb"><img src="/shared/assets/illus_1_qr.jpg" alt="Counter QR and NEFT delays"></div>
+          <div class="story-body">
+            <span class="pill-tag pt-warn">Counter QR &amp; NEFT</span>
+            <h3>No Payment Gateway Required</h3>
+            <p>Parents pay via printed counter QR stickers or bank NEFT transfers. Match exact and truncated UTRs straight from SBI, BOI, HDFC, or ICICI passbook CSVs.</p>
           </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 02 · REVIEW</div>
-            <h3>Bank Receipt Status &amp; Forward</h3>
-            <p>Shows clearly whether each payment reached the college bank account or not. Any unreceived payment has a <b>Forward &rarr;</b> button that sends it straight to the Bank tab.</p>
-          </div>
-        </div>
-        <div class="wire-down reveal"></div>
+        </article>
 
-        <!-- LOOKUP -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/utr-help">
-              <div class="ms-bar"><b>Lookup</b><span class="ms-tag blue">UTR</span></div>
-              <div class="ms-input"><span>421900112201</span><span class="ms-pill dark">Check</span></div>
-              <div class="ms-card ok"><div>Verified against ledger · RBI T+5 rule</div></div>
-            </a>
+        <article class="story-card reveal reveal-d2">
+          <div class="story-thumb"><img src="/shared/assets/illus_2_audit.jpg" alt="Passbook verification"></div>
+          <div class="story-body">
+            <span class="pill-tag pt-bad">Tamper Detection</span>
+            <h3>Catches Edited Payment Screenshots</h3>
+            <p>Cross-checks every claimed UTR and rupee amount against actual bank credits so an edited ₹85 screenshot can never clear an ₹85,000 tuition fee.</p>
           </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 03 · LOOKUP</div>
-            <h3>Instant UTR Verification</h3>
-            <p>Lets accounts staff or students search any Payment ID or 12-digit UPI UTR directly against verified ledger records without digging through spreadsheets.</p>
-          </div>
-        </div>
-        <div class="wire-down reveal"></div>
+        </article>
 
-        <!-- BANK -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/bank">
-              <div class="ms-bar"><b>Bank</b><span class="ms-tag green">AWS SNS</span></div>
-              <div class="ms-grid">
-                <div>SBI · nodal@sbi.co.in</div>
-                <div>₹1,03,500.00</div>
-                <div>UEMAQywGDLSQNy</div>
-                <div>RBI T+5 Trace</div>
-              </div>
-              <div style="display:flex;justify-content:flex-end;margin-top:6px;"><span class="ms-pill dark">Send Email to Bank</span></div>
-            </a>
+        <article class="story-card reveal reveal-d3">
+          <div class="story-thumb"><img src="/shared/assets/illus_3_verified.jpg" alt="Automatic portal update"></div>
+          <div class="story-body">
+            <span class="pill-tag pt-ok">Automatic Settlement</span>
+            <h3>Updates Campus Portals &amp; Refunds Duplicates</h3>
+            <p>Flips verified students from Unpaid to Paid in your campus database, captures stuck gateway authorizations, and exports bulk refund sheets for double-pays.</p>
           </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 04 · BANK</div>
-            <h3>Auto-Filled Bank Escalation</h3>
-            <p>When forwarded from Review, every payment field and issue description types itself out automatically. Pick the bank and click Send to dispatch via AWS SNS.</p>
-          </div>
-        </div>
-        <div class="wire-down reveal"></div>
-
-        <!-- EXPORT -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/export">
-              <div class="ms-bar"><b>Export</b><span class="ms-tag blue">Live Metrics</span></div>
-              <div class="ms-grid">
-                <div>Excel (.csv)</div>
-                <div>Word (.doc)</div>
-                <div>MySQL (.sql)</div>
-                <div>Power BI (.json)</div>
-              </div>
-              <div class="ms-kpis" style="margin-top:6px;"><div>AUC 0.82</div><div>AWS 2xx</div><div>Live ms</div></div>
-            </a>
-          </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 05 · EXPORT</div>
-            <h3>Reports, A4 Print &amp; Live Telemetry</h3>
-            <p>Customize your college A4 header and footer, export to Excel, Word, MySQL, or Power BI, and inspect real session accuracy and latency metrics for every component.</p>
-          </div>
-        </div>
-        <div class="wire-down reveal"></div>
-
-        <!-- PROFILE & AGENTS -->
-        <div class="wired-row reveal">
-          <div class="shot-col">
-            <a class="mini-shot" href="/profile">
-              <div class="ms-bar"><b>Profile &amp; Agents</b><span class="ms-pill dark">Connect ERP</span></div>
-              <div class="ms-grid">
-                <div>Autonomous Camera (5s + 5s)</div>
-                <div>Voice Lock + Script</div>
-                <div>MV3 Extension (.zip)</div>
-                <div>Ephemeral 0-Byte Wipe</div>
-              </div>
-            </a>
-          </div>
-          <div class="exp-col">
-            <div class="exp-idx">TAB 06 · PROFILE</div>
-            <h3>Setup, Camera Agent, Voice IAM &amp; Extension</h3>
-            <p>Configure college details, enroll your voiceprint with an accountability password, scan ID + payment screenshots hands-free (zero retention), or install the Chrome ERP extension.</p>
-          </div>
-        </div>
+        </article>
       </div>
     </section>
 
-    <!-- 5. UPDATED TUTORIAL & QUICK TOUR -->
-    <section class="section-block reveal">
-      <div class="sec-label">QUICK TUTORIAL</div>
-      <div class="tut-banner">
+    <!-- Section 3: Why Desktop Console + MCP Instead of a Public Web Dashboard -->
+    <section style="padding:44px 0;" class="reveal">
+      <div class="grid-2" style="align-items:center;">
         <div>
-          <h2 style="margin:0 0 6px;">Ready to see every workflow live?</h2>
-          <p class="muted" style="margin:0;">Start the guided rectangular spotlight tour directly from the <b>Check</b> tab — it walks you through Check, Review, Lookup, Bank, Export, and Profile.</p>
+          <div class="eyebrow">Private Desktop Architecture</div>
+          <h2 class="section-h2">Financial queues belong on your workstation, not on a public website.</h2>
+          <p class="lead" style="margin-top:10px;">Public web dashboards expose merchant operations to scraping and credential leaks. Payment Helper keeps all recovery tools, API settings, MCP toggles, and campus database bridges inside a local Desktop Console.</p>
+          <div style="margin-top:18px;display:grid;gap:10px;font-size:14px;color:var(--ink-soft);">
+            <div><b>• Direct Bank &amp; Gateway Channels</b> — Verify CSV statements or live checkouts in one window.</div>
+            <div><b>• Native MCP Settings</b> — Connect external MCP assistants with toggleable permissions.</div>
+            <div><b>• Masked Local Credentials</b> — API keys stay hidden from screen shares and public pages.</div>
+          </div>
         </div>
-        <button class="btn btn-dark btn-lg" onclick="startQuickTour()">Start Quick Tour &rarr;</button>
+
+        <div class="workbench-preview">
+          <div class="wb-dots"><span></span><span></span><span></span><small class="mono" style="color:#8b92a2;margin-left:8px;">Recovery Model — Desktop Console</small></div>
+          <div class="wb-row">
+            <span><b class="mono">1MS22CS001</b> • Aarav Sharma (UPI QR)</span>
+            <span class="pill-tag pt-ok">Verified ₹85,000</span>
+          </div>
+          <div class="wb-row">
+            <span><b class="mono">1MS22CS014</b> • Diya Nair (NEFT)</span>
+            <span class="pill-tag pt-ok">Synced to ERP</span>
+          </div>
+          <div class="wb-row">
+            <span><b class="mono">1MS22EC008</b> • Rohan Kulkarni (Double QR)</span>
+            <span class="pill-tag pt-info">Refund CSV Queued</span>
+          </div>
+          <div class="wb-row" style="margin-bottom:0;">
+            <span><b class="mono">1MS22ME019</b> • Vikram Das (₹85 vs ₹85,000)</span>
+            <span class="pill-tag pt-bad">Tampered Blocked</span>
+          </div>
+        </div>
       </div>
-      <div class="grid-3" style="gap:12px;margin-top:14px;">
-        <div class="tut-row"><b>1. Camera Agent</b><span>Click the green camera icon on the right. Hold ID (5s), then payment slip (5s) — it snaps, wipes, routes, and types everything live.</span></div>
-        <div class="tut-row"><b>2. Voice Lock (One-Way)</b><span>Enroll your profile &amp; read Name, College, Role, ID aloud. Then use the blue mic icon to jump tabs hands-free with speaker verification.</span></div>
-        <div class="tut-row"><b>3. ERP Chrome Extension</b><span>Click <b>Connect ERP</b> in Profile to download the Manifest V3 overlay with 4 dock positions: Left, Right, Top, or Bottom.</span></div>
+    </section>
+
+    <!-- Section 4: 3D Mascot Pointing Down to Install Action -->
+    <section style="padding-top:18px;" class="reveal">
+      <div class="pointer-banner-wrap">
+        <img class="pointer-mascot" src="/shared/assets/illus_4_install.jpg" alt="Install Recovery Model below">
+        <div class="pointer-card" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">Ready to Deploy</div>
+            <h3 style="margin:0;font-size:21px;">Run the Recovery Model on your desktop in two commands.</h3>
+            <div style="color:var(--muted);font-size:14px;margin-top:3px;">Zero external packages required. Works on Windows, macOS, and Linux.</div>
+          </div>
+          <a class="btn btn-accent" href="/install">Open Setup Guide</a>
+        </div>
       </div>
     </section>
   </main>
 
   <script src="/shared/app.js"></script>
-  <script src="/home/home.js"></script>
+  <script>
+    renderSiteChrome("home");
+
+    const CHAPTERS = [
+      {
+        eyebrow: "1 • Stuck Payment",
+        title: "When money leaves the parent, make sure it reaches the portal.",
+        lead: "Schools and colleges lose hours chasing stuck counter QR scans, delayed NEFT transfers, and timed-out fee checkouts. Payment Helper verifies every UTR from your bank passbook and updates your campus portal privately from your desktop.",
+        label: "Parent debited on UPI QR • Campus portal still shows Unpaid",
+        tag: "Stuck Fee",
+        tagCls: "pill-tag pt-warn"
+      },
+      {
+        eyebrow: "2 • Deterministic Statement Audit",
+        title: "Inspect thousands of bank passbook rows in milliseconds.",
+        lead: "Drop your daily bank CSV or connect an optional gateway. Exact and truncated UTRs match automatically while tampered screenshots and duplicate debits are separated cleanly.",
+        label: "UTR matched in bank statement • Edited receipts blocked",
+        tag: "Auditing",
+        tagCls: "pill-tag pt-info"
+      },
+      {
+        eyebrow: "3 • Automatic Campus Settlement",
+        title: "Verified payments update your student fee table instantly.",
+        lead: "Bridge directly into your campus SQL database, portal webhook, or Tally import sheet so students get their fee receipt without standing in line.",
+        label: "Student portal flipped to Paid • Audit chain updated",
+        tag: "Settled",
+        tagCls: "pill-tag pt-ok"
+      }
+    ];
+
+    let cur = 0;
+    let paused = false;
+    const imgs = document.querySelectorAll(".stage-img");
+    const pills = document.querySelectorAll(".chapter-pill");
+
+    function selectChapter(idx) {
+      if (idx === cur) return;
+      cur = idx;
+      imgs.forEach((im, i) => im.classList.toggle("active", i === cur));
+      [0, 1, 2].forEach((i) => pills[i].classList.toggle("active", i === cur));
+      const box = $("hero-copy-box");
+      box.classList.add("swapping");
+      setTimeout(() => {
+        const c = CHAPTERS[cur];
+        $("h-eyebrow").textContent = c.eyebrow;
+        $("h-title").textContent = c.title;
+        $("h-lead").textContent = c.lead;
+        $("stage-label").textContent = c.label;
+        $("stage-tag").textContent = c.tag;
+        $("stage-tag").className = c.tagCls;
+        box.classList.remove("swapping");
+      }, 180);
+    }
+
+    function togglePlay() {
+      paused = !paused;
+      $("pause-btn").textContent = paused ? "Play" : "Pause";
+    }
+
+    setInterval(() => {
+      if (!paused) selectChapter((cur + 1) % 3);
+    }, 5000);
+  </script>
 </body>
 </html>

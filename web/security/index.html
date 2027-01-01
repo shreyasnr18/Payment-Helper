@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header id="shared-topbar"></header>
+
+  <main class="container">
+    <div style="margin-bottom:38px;" class="reveal">
+      <div class="eyebrow">Security Architecture</div>
+      <h1 class="display-title">Private credentials. Tamper-evident records.</h1>
+      <p class="lead">Designed so sensitive merchant queues, payer identities, and access keys never sit exposed on public web pages.</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:24px;">
+      <div class="feature-panel reveal">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3>Workstation-Only Key Management</h3>
+        <p>Institutional API keys cannot be generated or viewed from the public website. All credentials are created, masked, and revocable strictly inside the local Desktop Console.</p>
+      </div>
+
+      <div class="feature-panel reveal reveal-d1">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Tokenized Payer Privacy</h3>
+        <p>Raw student emails, phone numbers, and UPI handles convert into irreversible vault tokens before storage, protecting personal data at rest.</p>
+      </div>
+
+      <div class="feature-panel reveal reveal-d2">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </div>
+        <h3>Concurrency &amp; Double-Pay Locks</h3>
+        <p>Idempotent request fingerprinting and database version locks guarantee that simultaneous clicks or webhook retries never capture or refund twice.</p>
+      </div>
+
+      <div class="feature-panel reveal reveal-d3">
+        <div class="icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <h3>Immutable Settlement Passbook</h3>
+        <p>Every verified recovery appends to a cryptographically linked audit passbook that blocks unauthorized edits or deletions.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/shared/app.js"></script>
+  <script>renderSiteChrome("security");</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ from typing import Any
 
 DEFAULT_BASE_URL = "https://ehya23cown5bbzkrzwel5y5ut40jfxqg.lambda-url.us-east-1.on.aws"
 BASE_URL = os.environ.get("PAYMENT_HELPER_URL", DEFAULT_BASE_URL).rstrip("/")
+API_KEY = os.environ.get("PAYMENT_HELPER_API_KEY", "").strip()
 TIMEOUT_SEC = int(os.environ.get("PAYMENT_HELPER_TIMEOUT", "20"))
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -102,13 +103,87 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "diagnose_payment_hops",
+        "description": "Run 18-hop UPI / Card Directed Graph BFS diagnosis on a payment ID to pinpoint exact broken hop and recommended recovery.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "case_id": {"type": "string", "description": "Razorpay payment ID (e.g. UEFwA3zAN4YMiz)."}
+            },
+            "required": ["case_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "execute_payment_recovery",
+        "description": "Execute real Razorpay Test Mode payment recovery (auto-capture stuck authorized payment, auto-refund duplicate debit, or issue smart retry link).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "case_id": {"type": "string", "description": "Razorpay payment ID to recover."},
+                "action": {
+                    "type": "string",
+                    "description": "AUTO, CAPTURE_ORPHANED_AUTHORIZED, REFUND_DUPLICATE_DEBIT, ISSUE_SMART_RETRY_LINK, or ESCALATE_NPCI_UDIR_TRACE",
+                },
+                "idempotency_key": {"type": "string", "description": "Unique idempotency key preventing double execution."},
+            },
+            "required": ["case_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_recovery_priority_queue",
+        "description": "Fetch O(log n) Min-Heap prioritized queue of stuck payments ordered by deadline urgency and amount.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "reconcile_bank_statement",
+        "description": "Gateway-independent Direct Bank UPI QR, NEFT, IMPS & RTGS passbook CSV reconciliation + fake receipt detection.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "statement_csv": {"type": "string", "description": "Bank account statement CSV text."},
+                "claims": {"type": "array", "description": "List of student/parent fee claim objects."},
+            },
+            "required": ["statement_csv", "claims"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "sync_college_portal_bridge",
+        "description": "Push verified recovered fee records directly into the School/College ERP Fee Table and signed callback webhook.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "items": {"type": "array", "description": "Verified fee records to mark PAID_RECOVERED in ERP."}
+            },
+            "required": ["items"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_sql_ledger_analytics",
+        "description": "Run Hybrid SQL Window-Function Passbook Running Balance, Deduplication, Pivot, and Recursive CTE Chain Audit.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
 def _http_json(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     url = f"{BASE_URL}{path}"
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    headers = {"Accept": "application/json", "User-Agent": "PaymentHelper-MCP/1.0"}
+    headers = {"Accept": "application/json", "User-Agent": "PaymentHelper-MCP/2.0"}
+    if API_KEY:
+        headers["X-API-Key"] = API_KEY
     if data is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -203,6 +278,45 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "EXTRA_FIELDS_FORBIDDEN"}
         return _http_json("GET", "/api/metrics/live")
 
+    if name == "diagnose_payment_hops":
+        if set(args.keys()) != {"case_id"}:
+            return {"ok": False, "error": "EXTRA_FIELDS_FORBIDDEN"}
+        cid = urllib.parse.quote(str(args["case_id"]).strip(), safe="")
+        return _http_json("GET", f"/api/v1/recovery/diagnose?case_id={cid}")
+
+    if name == "execute_payment_recovery":
+        allowed = {"case_id", "action", "idempotency_key"}
+        if not set(args.keys()).issubset(allowed) or "case_id" not in args:
+            return {"ok": False, "error": "INVALID_OR_EXTRA_FIELDS"}
+        return _http_json("POST", "/api/v1/recovery/execute", {
+            "case_id": str(args["case_id"]).strip(),
+            "action": str(args.get("action") or "AUTO").strip(),
+            "idempotency_key": str(args.get("idempotency_key") or f"mcp_{args['case_id']}").strip(),
+        })
+
+    if name == "get_recovery_priority_queue":
+        if args:
+            return {"ok": False, "error": "EXTRA_FIELDS_FORBIDDEN"}
+        return _http_json("GET", "/api/v1/recovery/priority-queue")
+
+    if name == "reconcile_bank_statement":
+        if set(args.keys()) != {"statement_csv", "claims"}:
+            return {"ok": False, "error": "INVALID_OR_EXTRA_FIELDS"}
+        return _http_json("POST", "/api/v1/rails/reconcile-statement", {
+            "statement_csv": str(args["statement_csv"]),
+            "claims": list(args["claims"]),
+        })
+
+    if name == "sync_college_portal_bridge":
+        if set(args.keys()) != {"items"}:
+            return {"ok": False, "error": "INVALID_OR_EXTRA_FIELDS"}
+        return _http_json("POST", "/api/v1/bridge/sync-erp", {"items": list(args["items"])})
+
+    if name == "get_sql_ledger_analytics":
+        if args:
+            return {"ok": False, "error": "EXTRA_FIELDS_FORBIDDEN"}
+        return _http_json("GET", "/api/v1/ledger/sql-analytics")
+
     return {"ok": False, "error": f"UNKNOWN_TOOL:{name}"}
 
 
@@ -231,6 +345,9 @@ def run_status() -> None:
         ("get_payment_status",      "GET",   "ready", "-",    region,  "/api/v1/controller/utr-lookup"),
         ("draft_bank_escalation",   "LOCAL", d_st,    d_ms,   "local", "RBI/2019-20/67"),
         ("get_live_metrics",        "GET",   m_st,    m_ms,   region,  "/api/metrics/live"),
+        ("diagnose_payment_hops",   "GET",   "ready", "-",    region,  "/api/v1/recovery/diagnose"),
+        ("execute_payment_recovery","POST",  "ready", "-",    region,  "/api/v1/recovery/execute"),
+        ("get_recovery_priority_queue","GET","ready", "-",    region,  "/api/v1/recovery/priority-queue"),
     ]
     print(f"{'TOOL':<26}{'METHOD':<8}{'STATUS':<9}{'LATENCY':<9}{'REGION':<11}{'TARGET'}")
     for tool, method, st, lat, reg, target in rows:

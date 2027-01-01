@@ -6,5 +6,10 @@ __pycache__/
 *.db-journal
 *.db-wal
 *.zip
+*.sha256
 .aws-sam/
 .pytest_cache/
+.coverage
+aws related keys.txt
+Linkedin Upgrades Posts/
+scripts/generate_sabre_assets.py

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How It Works — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header id="shared-topbar"></header>
+
+  <main class="container">
+    <div style="margin-bottom:34px;" class="reveal">
+      <div class="eyebrow">Operational Flow</div>
+      <h1 class="display-title">One recovery model across every fee channel.</h1>
+      <p class="lead">Explore how Payment Helper resolves counter QR transfers, online checkouts, and legacy campus ERP syncing.</p>
+    </div>
+
+    <!-- Interactive Workflow Explorer -->
+    <section class="reveal" style="margin-bottom:48px;">
+      <div class="tab-strip" style="margin-bottom:22px;">
+        <button class="tab-trigger active" onclick="showFlow(0, this)">1. Counter UPI QR &amp; NEFT</button>
+        <button class="tab-trigger" onclick="showFlow(1, this)">2. Online Gateway Timeouts</button>
+        <button class="tab-trigger" onclick="showFlow(2, this)">3. Campus Portal Bridge</button>
+      </div>
+
+      <div class="grid-2" style="align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;">
+        <div id="flow-copy" class="text-swap">
+          <span class="pill-tag pt-info" id="f-tag">Zero Gateway Needed</span>
+          <h2 class="section-h2" style="margin-top:10px;" id="f-title">Match messy bank statement narrations automatically.</h2>
+          <p style="color:var(--muted);margin:10px 0 18px;" id="f-desc">Indian bank CSVs bury 12-digit UPI UTRs and 16-character NEFT codes inside long transfer text. The Recovery Model indexes every credit row, catches edited screenshots where claimed amounts don't match bank deposits, and separates double-scans into a ready bank refund file.</p>
+          <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:13px;" id="f-example">
+            <b>Example Passbook Match:</b> <span class="mono">UPI CR 436519283746 AARAV</span> → Matched to <b class="mono">1MS22CS001</b> (₹85,000 Verified)
+          </div>
+        </div>
+
+        <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;">
+          <img id="f-img" src="/shared/assets/illus_2_audit.jpg" alt="Workflow illustration" style="width:100%;max-height:250px;object-fit:contain;">
+        </div>
+      </div>
+    </section>
+
+    <!-- Animated End-to-End Pipeline SVG -->
+    <section style="margin-bottom:48px;" class="reveal">
+      <div style="margin-bottom:18px;">
+        <div class="eyebrow">Signal Path</div>
+        <h2 class="section-h2">From bank credit to student receipt.</h2>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;">
+        <svg viewBox="0 0 960 130" width="100%" height="auto" role="img" aria-label="End to end settlement pipeline">
+          <line x1="210" y1="65" x2="290" y2="65" stroke="#cfd5e2" stroke-width="2"/>
+          <line x1="210" y1="65" x2="290" y2="65" stroke="#185adb" stroke-width="2.5" class="flow-stream"/>
+          <line x1="470" y1="65" x2="550" y2="65" stroke="#cfd5e2" stroke-width="2"/>
+          <line x1="470" y1="65" x2="550" y2="65" stroke="#185adb" stroke-width="2.5" class="flow-stream"/>
+          <line x1="730" y1="65" x2="800" y2="65" stroke="#cfd5e2" stroke-width="2"/>
+          <line x1="730" y1="65" x2="800" y2="65" stroke="#137a52" stroke-width="2.5" class="flow-stream"/>
+
+          <rect x="20" y="20" width="190" height="90" rx="12" fill="#fff" stroke="#cfd5e2"/>
+          <text x="40" y="58" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#14161c">1. Fee Payment</text>
+          <text x="40" y="80" font-family="Inter,sans-serif" font-size="12" fill="#666d7c">QR Sticker • NEFT • Checkout</text>
+
+          <rect x="290" y="20" width="180" height="90" rx="12" fill="#fff" stroke="#cfd5e2"/>
+          <text x="310" y="58" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#14161c">2. Statement &amp; Rail</text>
+          <text x="310" y="80" font-family="Inter,sans-serif" font-size="12" fill="#666d7c">UTR &amp; Amount Verification</text>
+
+          <rect x="550" y="16" width="180" height="98" rx="12" fill="#14161c"/>
+          <text x="572" y="58" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff">3. Recovery Model</text>
+          <text x="572" y="80" font-family="Inter,sans-serif" font-size="12" fill="#9ca3af">Desktop Console &amp; MCP</text>
+
+          <rect x="800" y="20" width="145" height="90" rx="12" fill="#e9f7f0" stroke="#b7e3cb"/>
+          <text x="820" y="58" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#137a52">4. Campus ERP</text>
+          <text x="820" y="80" font-family="Inter,sans-serif" font-size="12" fill="#137a52">Fee Marked Paid</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3 Campus Bridge Modes -->
+    <section>
+      <div style="margin-bottom:20px;" class="reveal">
+        <div class="eyebrow">Universal Compatibility</div>
+        <h2 class="section-h2">Three ways to connect existing school or college software.</h2>
+      </div>
+      <div class="grid-3">
+        <div class="feature-panel reveal reveal-d1">
+          <div class="icon-box mono" style="font-weight:700;">01</div>
+          <h3>Signed Portal Webhook</h3>
+          <p>Pushes real-time signed confirmations to modern college web portals the moment a UTR clears.</p>
+        </div>
+        <div class="feature-panel reveal reveal-d2">
+          <div class="icon-box mono" style="font-weight:700;">02</div>
+          <h3>Direct Campus Database</h3>
+          <p>Connects to campus SQL student fee tables to flip student rows from Unpaid to Paid automatically.</p>
+        </div>
+        <div class="feature-panel reveal reveal-d3">
+          <div class="icon-box mono" style="font-weight:700;">03</div>
+          <h3>Tally &amp; Sheet Export</h3>
+          <p>Outputs clean import CSVs for closed accounting software without touching legacy portal code.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/shared/app.js"></script>
+  <script>
+    renderSiteChrome("solutions");
+    const FLOWS = [
+      {
+        tag: "Zero Gateway Needed",
+        title: "Match messy bank statement narrations automatically.",
+        desc: "Indian bank CSVs bury 12-digit UPI UTRs and 16-character NEFT codes inside long transfer text. The Recovery Model indexes every credit row, catches edited screenshots where claimed amounts don't match bank deposits, and separates double-scans into a ready bank refund file.",
+        ex: "<b>Example Passbook Match:</b> <span class='mono'>UPI CR 436519283746 AARAV</span> → Matched to <b class='mono'>1MS22CS001</b> (₹85,000 Verified)",
+        img: "/shared/assets/illus_2_audit.jpg"
+      },
+      {
+        tag: "Optional Gateway Plug-In",
+        title: "Recover timed-out online checkouts before they auto-void.",
+        desc: "When a student's bank debits funds during exam-fee rush and the campus portal times out, money sits uncaptured at the payment gateway. The Desktop Console captures authorized funds, refunds duplicate debits, or issues a clean retry link.",
+        ex: "<b>Example Checkout Recovery:</b> Orphaned authorization captured and recorded into the settlement passbook.",
+        img: "/shared/assets/illus_1_qr.jpg"
+      },
+      {
+        tag: "Legacy & Modern ERPs",
+        title: "Bridge verified fees straight into your campus records.",
+        desc: "Most schools and colleges don't have MCP built into old portals. The Desktop Console bridges the gap directly—updating your SQL student fee table, calling a portal webhook, or exporting a Tally-ready sheet in one click.",
+        ex: "<b>Example ERP Update:</b> Student <b class='mono'>1MS22CS014</b> automatically updated from <b>Unpaid</b> to <b>Paid</b>.",
+        img: "/shared/assets/illus_3_verified.jpg"
+      }
+    ];
+    function showFlow(idx, btn) {
+      document.querySelectorAll(".tab-trigger").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const box = $("flow-copy");
+      box.classList.add("swapping");
+      setTimeout(() => {
+        const f = FLOWS[idx];
+        $("f-tag").textContent = f.tag;
+        $("f-title").textContent = f.title;
+        $("f-desc").textContent = f.desc;
+        $("f-example").innerHTML = f.ex;
+        $("f-img").src = f.img;
+        box.classList.remove("swapping");
+      }, 160);
+    }
+  </script>
+</body>
+</html>

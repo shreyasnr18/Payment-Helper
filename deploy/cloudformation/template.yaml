@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Payment Helper — Production Infrastructure as Code (AWS Free Tier):
+  API Gateway HTTP API v2 + Lambda Python 3.12 + DynamoDB Optimistic Locking +
+  S3 Encrypted Audit Store + SNS Alerts + CloudWatch Alarms.
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: python3.12
+
+Resources:
+  PaymentHelperHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 100
+        ThrottlingRateLimit: 50
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - Idempotency-Key
+          - X-Razorpay-Signature
+          - X-Razorpay-Event-Id
+
+  PaymentHelperCasesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: payment-helper-cases
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: case_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: case_id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
+  PaymentHelperAuditBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "payment-helper-audit-${AWS::AccountId}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  PaymentHelperAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: payment-helper-alerts
+
+  PaymentHelperFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: payment-helper
+      CodeUri: ../../
+      Handler: lambda_handler.handler
+      Environment:
+        Variables:
+          SERVER_ID: aws-lambda-us-east-1
+          RECON_DDB_TABLE: !Ref PaymentHelperCasesTable
+          RECON_S3_BUCKET: !Ref PaymentHelperAuditBucket
+          RECON_SNS_TOPIC_ARN: !Ref PaymentHelperAlertsTopic
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PaymentHelperCasesTable
+        - S3CrudPolicy:
+            BucketName: !Ref PaymentHelperAuditBucket
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt PaymentHelperAlertsTopic.TopicName
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PaymentHelperHttpApi
+            Path: /{proxy+}
+            Method: ANY
+        ApiRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PaymentHelperHttpApi
+            Path: /
+            Method: GET
+
+  LambdaErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: payment-helper-lambda-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref PaymentHelperFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions:
+        - !Ref PaymentHelperAlertsTopic
+
+  LambdaHighLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: payment-helper-p95-latency
+      Namespace: AWS/Lambda
+      MetricName: Duration
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref PaymentHelperFunction
+      ExtendedStatistic: p95
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 8000
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions:
+        - !Ref PaymentHelperAlertsTopic
+
+Outputs:
+  ApiGatewayEndpoint:
+    Description: Production API Gateway URL
+    Value: !Sub "https://${PaymentHelperHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

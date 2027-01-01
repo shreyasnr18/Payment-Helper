@@ -3,31 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3. Payment Lookup — Payment Helper</title>
+  <title>Track Payment — Payment Helper</title>
   <link rel="stylesheet" href="/shared/base.css">
 </head>
 <body>
-  <header class="topbar" id="shared-topbar"></header>
-  <main class="wrap">
-    <div class="page-head">
-      <div>
-        <h1>Payment Lookup</h1>
-        <p>Check any student's Case ID or 12-digit UPI UTR against verified ledger records.</p>
-      </div>
+  <header id="shared-topbar"></header>
+
+  <main class="container" style="max-width:920px;">
+    <div style="margin-bottom:32px;" class="reveal">
+      <div class="eyebrow">Public Self-Service Desk</div>
+      <h1 class="display-title">Check a payment by UTR or reference.</h1>
+      <p class="lead">Parents and students can verify an individual fee transfer below. Only masked status for that exact reference is shown.</p>
     </div>
 
-    <section class="card" style="max-width:720px;">
-      <div class="card-head"><h2 class="card-title">Check a Student / Payer Payment (UTR)</h2></div>
-      <div class="card-body">
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="utr-q" placeholder="Enter Case ID or 12-digit UTR">
-          <button class="btn btn-dark" onclick="checkUtr()">Check</button>
+    <div class="grid-2" style="align-items:start;">
+      <div class="story-card reveal" style="padding:24px;">
+        <label style="font-size:13px;font-weight:600;margin-bottom:8px;display:block;">12-Digit UPI UTR, NEFT Code, or Payment Reference</label>
+        <div style="display:flex;gap:10px;">
+          <input type="text" id="utr-inp" placeholder="Enter reference number" class="mono" onkeydown="if(event.key==='Enter')trackUtr()">
+          <button class="btn btn-primary" onclick="trackUtr()">Check</button>
         </div>
-        <div id="utr-out" style="margin-top:14px;"></div>
+
+        <div style="margin-top:12px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Try sample reference:</span>
+          <button class="chapter-pill mono" style="padding:3px 9px;font-size:11.5px;" onclick="fillSample('UEFwA3zAN4YMiz')">UEFwA3zAN4YMiz</button>
+        </div>
+
+        <div id="utr-res" style="margin-top:18px;"></div>
       </div>
-    </section>
+
+      <div class="feature-panel reveal reveal-d1">
+        <h3 style="margin-top:0;">Where to find your reference</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;font-size:13.5px;color:var(--ink-soft);">
+          <div>
+            <b>UPI Apps (GPay, PhonePe, Paytm)</b>
+            <div style="color:var(--muted);">Open the completed transfer and copy the 12-digit UPI transaction ID.</div>
+          </div>
+          <div>
+            <b>Bank NEFT or IMPS</b>
+            <div style="color:var(--muted);">Check your bank SMS or statement for the 16-character NEFT UTR or 12-digit IMPS RRN.</div>
+          </div>
+          <div>
+            <b>Online Fee Portal</b>
+            <div style="color:var(--muted);">Use the payment reference sent to your email receipt.</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
+
   <script src="/shared/app.js"></script>
-  <script src="/utr-help/utr-help.js"></script>
+  <script>
+    renderSiteChrome("track");
+    function fillSample(val) {
+      $("utr-inp").value = val;
+      trackUtr();
+    }
+    async function trackUtr() {
+      const q = $("utr-inp").value.trim();
+      const box = $("utr-res");
+      if (q.length < 6) {
+        box.innerHTML = `<div style="padding:13px;border-radius:10px;background:var(--red-bg);color:var(--red);font-size:13.5px;">Enter at least 6 characters.</div>`;
+        return;
+      }
+      box.innerHTML = `<div style="color:var(--muted);font-size:13.5px;">Checking settlement vault...</div>`;
+      const { status, data } = await api(`/api/v1/public/track-utr?q=${encodeURIComponent(q)}`);
+      if (status >= 400 || !data.found) {
+        box.innerHTML = `<div style="padding:14px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:13.5px;">
+          <b>Reference not found yet.</b><br>Recent NEFT transfers settle in 30-minute clearing batches.
+        </div>`;
+        return;
+      }
+      box.innerHTML = `<div style="padding:16px;border-radius:12px;background:var(--green-bg);border:1px solid #b7e3cb;font-size:13.5px;">
+        <div style="font-weight:700;color:var(--green);margin-bottom:6px;">Record Verified • ${esc(data.status || data.verdict || "Recorded")}</div>
+        <div><b>Reference:</b> <span class="mono">${esc(data.utr || data.reference || q)}</span></div>
+        ${data.amount_inr !== undefined ? `<div><b>Amount:</b> <span class="mono">₹${Number(data.amount_inr).toLocaleString("en-IN")}</span></div>` : ""}
+        ${data.payer_masked ? `<div><b>Payer:</b> <span class="mono">${esc(data.payer_masked)}</span></div>` : ""}
+      </div>`;
+    }
+  </script>
 </body>
 </html>

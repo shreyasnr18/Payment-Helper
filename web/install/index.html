@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Recovery Model — Payment Helper</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header id="shared-topbar"></header>
+
+  <main class="container" style="padding-top:24px;">
+    <div style="text-align:center;margin-bottom:14px;" class="reveal">
+      <div class="eyebrow">Desktop Distribution</div>
+      <h1 class="display-title" style="font-size:38px;">Install Recovery Model</h1>
+      <p class="lead" style="margin:0 auto;">Set up the private Desktop Console in under a minute using Command Prompt.</p>
+    </div>
+
+    <!-- 3D White Character Pointing Straight Down into the Setup Card -->
+    <div class="pointer-banner-wrap reveal reveal-d1">
+      <img class="pointer-mascot" src="/shared/assets/illus_4_install.jpg" alt="Follow steps below">
+      <div class="pointer-card">
+        <div class="step-item" style="padding-top:4px;">
+          <div class="step-badge mono">1</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">Download the Desktop Launcher</div>
+            <div style="color:var(--muted);font-size:13.5px;margin:3px 0 10px;">Save <b>recovery_model_app.py</b> to your Downloads folder. Requires Python 3.10 or newer.</div>
+            <a class="btn btn-accent btn-sm" href="/download/recovery_model_app.py" download="recovery_model_app.py">Download recovery_model_app.py</a>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-badge mono">2</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">Launch from Command Prompt</div>
+            <div style="color:var(--muted);font-size:13.5px;">Open Command Prompt in your Downloads folder and run:</div>
+            <div class="cmd-bar">
+              <span>python recovery_model_app.py</span>
+              <button class="btn btn-sm" onclick="copyText('python recovery_model_app.py', 'Launch command copied')">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item" style="border-bottom:0;padding-bottom:0;">
+          <div class="step-badge mono">3</div>
+          <div>
+            <div style="font-weight:700;font-size:16px;">Generate Your Key Inside API Settings</div>
+            <div style="color:var(--muted);font-size:13.5px;margin-top:3px;">When the Desktop Console opens, click <b>API Settings</b> in the left sidebar to generate a masked key, enable <b>MCP Settings</b>, and verify bank statements or campus ERP rows.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/shared/app.js"></script>
+  <script>renderSiteChrome("install");</script>
+</body>
+</html>

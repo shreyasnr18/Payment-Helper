@@ -1,0 +1,61 @@
+services:
+  app-server-1:
+    build: .
+    container_name: ph-server-1
+    environment:
+      - SERVER_ID=app-server-1
+      - RECON_DB_PATH=/tmp/recon_server_1.db
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - RECON_DDB_TABLE=${RECON_DDB_TABLE:-payment-helper-cases}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - JWT_SECRET=${JWT_SECRET:-ph-cluster-shared-jwt-secret}
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  app-server-2:
+    build: .
+    container_name: ph-server-2
+    environment:
+      - SERVER_ID=app-server-2
+      - RECON_DB_PATH=/tmp/recon_server_2.db
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - RECON_DDB_TABLE=${RECON_DDB_TABLE:-payment-helper-cases}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - JWT_SECRET=${JWT_SECRET:-ph-cluster-shared-jwt-secret}
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  app-server-3:
+    build: .
+    container_name: ph-server-3
+    environment:
+      - SERVER_ID=app-server-3
+      - RECON_DB_PATH=/tmp/recon_server_3.db
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - RECON_DDB_TABLE=${RECON_DDB_TABLE:-payment-helper-cases}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - JWT_SECRET=${JWT_SECRET:-ph-cluster-shared-jwt-secret}
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  nginx-reverse-proxy-lb:
+    image: nginx:1.27-alpine
+    container_name: ph-nginx-lb
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app-server-1
+      - app-server-2
+      - app-server-3
+    restart: unless-stopped

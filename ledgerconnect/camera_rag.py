@@ -47,7 +47,8 @@ def extract_fields_with_rag(lines: list[str], template: dict[str, Any] | None = 
         student_id = normalize_student_id(m.group(0))
     else:
         for line in lines:
-            tok = normalize_student_id(line)
+            stripped = re.sub(r"(?i)^\s*(?:USN|STUDENT\s*ID|ID\s*NO|ROLL\s*NO)\s*[:\-]?\s*", "", line)
+            tok = normalize_student_id(stripped)
             if 6 <= len(tok) <= 14 and any(ch.isdigit() for ch in tok):
                 student_id = tok
                 break

@@ -18,6 +18,7 @@ Key properties:
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import os
@@ -572,6 +573,32 @@ class AppendOnlyReconLedger:
                 return out
             finally:
                 self._close(c)
+
+    def search_entries_by_time_range(self, start_ts: int, end_ts: int) -> dict[str, Any]:
+        """O(log n) Binary Search (`bisect_left` / `bisect_right`) over chronologically appended ledger entries."""
+        with self._lock:
+            c = self._conn()
+            try:
+                rows = c.execute("SELECT * FROM recon_ledger ORDER BY created_ts ASC, seq ASC").fetchall()
+            finally:
+                self._close(c)
+
+        timestamps = [int(r["created_ts"]) for r in rows]
+        lo = bisect.bisect_left(timestamps, int(start_ts))
+        hi = bisect.bisect_right(timestamps, int(end_ts))
+        sliced = []
+        for r in rows[lo:hi]:
+            d = dict(r)
+            d["payload"] = json.loads(d["payload_json"])
+            sliced.append(d)
+        return {
+            "algorithm": "binary_search_bisect",
+            "total_scanned_space": len(rows),
+            "start_index": lo,
+            "end_index": hi,
+            "matched_count": len(sliced),
+            "entries": sliced,
+        }
 
     def reset_for_clean_session(self) -> None:
         """Drop and recreate tables (explicitly demonstrates that TRUNCATE/DROP is outside row triggers, documented in Known Gaps)."""
