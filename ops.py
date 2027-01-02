@@ -7,18 +7,20 @@ import json
 import os
 import zipfile
 
-from lambda_handler import get_controller
-
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def cmd_reset(_args: argparse.Namespace) -> None:
+    from lambda_handler import get_controller
+
     ctrl = get_controller()
     ctrl.ledger.reset_for_clean_session()
     print(json.dumps({"status": "reset_to_genesis", "chain_entries": 0}, indent=2))
 
 
 def cmd_verify_chain(_args: argparse.Namespace) -> None:
+    from lambda_handler import get_controller
+
     ctrl = get_controller()
     res = ctrl.ledger.verify_chain()
     print(json.dumps(res, indent=2))

@@ -12,8 +12,14 @@ import os
 import time
 from typing import Any
 
-import boto3
-from botocore.exceptions import ClientError
+try:
+    import boto3  # type: ignore
+    from botocore.exceptions import ClientError  # type: ignore
+except ImportError:  # pragma: no cover - pure-stdlib environments without AWS SDK
+    boto3 = None  # type: ignore
+
+    class ClientError(Exception):  # type: ignore
+        response: dict[str, Any] = {}
 
 from ledgerconnect.dsa_structures import TTLCache
 from ledgerconnect.security_gateway import tokenize_payer_pii
@@ -30,6 +36,8 @@ class ConcurrencyConflictError(Exception):
 
 
 def _table():
+    if boto3 is None:
+        raise RuntimeError("boto3 is not installed in this Python environment.")
     return boto3.resource("dynamodb", region_name=REGION).Table(TABLE_NAME)
 
 
